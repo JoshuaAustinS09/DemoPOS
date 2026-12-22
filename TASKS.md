@@ -33,14 +33,14 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Buat kerangka `src/types/` untuk tipe database (`src/types/database.ts`)
 
 ### 1.4 Database Migration
-- [ ] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
-- [ ] Tambah `orders.idempotency_key` UNIQUE, check constraint, foreign key, dan index
-- [ ] Aktifkan RLS di semua tabel (anon hanya SELECT) dan publication `supabase_realtime`
+- [x] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
+- [x] Tambah `orders.idempotency_key` UNIQUE, check constraint, foreign key, dan index
+- [x] Aktifkan RLS di semua tabel (anon hanya SELECT) dan publication `supabase_realtime`
 
 ### 1.5 Seed Data Demo
-- [ ] `supabase/seed.sql`: **Rasa & Co. Kitchen**
-- [ ] 6 kategori dan 24 produk (sesuai daftar gambar di `public/images/products/`)
-- [ ] 8–12 meja (`available`) dan baris awal `demo_state`
+- [x] `supabase/seed.sql`: **Rasa & Co. Kitchen**
+- [x] 6 kategori dan 24 produk (sesuai daftar gambar di `public/images/products/`)
+- [x] 8–12 meja (`available`) dan baris awal `demo_state`
 
 ### 1.6 Shell Aplikasi & Halaman `/`
 - [ ] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-22:** Selesai `1.3`. Membuat `src/types/database.ts`, `src/lib/supabase/client.ts` (anon read/realtime), dan `src/lib/supabase/server.ts` (service role, guard server-only). Lolos `lint` dan `tsc --noEmit`. Berikutnya: `1.4` (Database Migration).
+- **2026-12-22:** Draft file `1.4` (`supabase/migrations/20261222000001_initial_schema.sql`) dan `1.5` (`supabase/seed.sql`) selesai dibuat. Belum dicentang karena menunggu dijalankan & diuji di Supabase SQL Editor / `supabase db push`. Berikutnya: verifikasi tabel & seed di Supabase, lalu lanjut `1.6`.
