@@ -1,265 +1,106 @@
-# ARCHITECTURE.md — Arsitektur Teknis Siteworthy Restaurant POS
+# ARCHITECTURE.md — Siteworthy Restaurant POS
 
-Dokumen ini menjabarkan arsitektur teknis untuk **DemoPOS (`Rasa & Co. Kitchen`)** berdasarkan [`PROJECT_BRIEF.MD`](./PROJECT_BRIEF.MD) serta kebutuhan kompatibilitas penuh di **PC, Laptop, dan Tablet (iPad / Android Tab)**.
+Acuan kebutuhan: `PROJECT_BRIEF.MD`.
 
-> **Status:** Rancangan teknis (belum diimplementasikan dalam kode).
+## Stack
+Next.js (App Router), TypeScript, Tailwind CSS, Lucide, Recharts, Supabase (PostgreSQL, Realtime, Cron).
 
----
-
-## 1. Gambaran Arsitektur Tingkat Tinggi
-
-Satu aplikasi **Next.js** melayani tiga ruang kerja yang terhubung ke **satu database Supabase PostgreSQL** melalui server logic, PostgreSQL RPC (transaksi atomik), dan Supabase Realtime.
-
-```mermaid
-flowchart TD
-    U["Pengunjung (PC / Laptop / Tablet / Ponsel)"] --> APP["Next.js App Router"]
-    APP --> R0["/ — Pilih Ruang Kerja"]
-    APP --> R1["/cashier — Ruang Kerja Kasir"]
-    APP --> R2["/kitchen — KDS Dapur"]
-    APP --> R3["/owner — Dashboard Pemilik"]
-
-    R1 & R2 & R3 --> SVC["Server Actions / Route Handlers & Backend Services"]
-    SVC --> RPC["PostgreSQL Functions / RPC (Transaksi Atomik)"]
-    RPC --> DB[("Supabase PostgreSQL\n(Single Shared Demo DB)")]
-    DB --> RT["Supabase Realtime\n(PostgreSQL Changes)"]
-    RT --> R1 & R2 & R3
-
-    CRON["Supabase Cron (Tiap 6 Jam WIB)"] --> RESET["reset_demo_data() RPC\n(Advisory Lock)"]
-    RESET --> DB
-```
-
-### Prinsip Arsitektur Utama
-
-1. **Single Shared Database:** Tidak ada database terpisah per ruang kerja.
-2. **Separation of Concerns:** Pisahkan UI komponen, logika bisnis/service, validasi, dan akses database.
-3. **Server as Source of Truth:** Perhitungan subtotal/diskon/total, validasi ketersediaan, transisi status, dan penyimpanan snapshot dilakukan di backend/RPC.
-4. **Atomic Operations:** Operasi lintas tabel (checkout, bayar, update status dapur, reset demo) berjalan dalam database transaction.
-5. **Realtime + Refetch:** Realtime dipakai untuk memberi sinyal perubahan cepat; data lengkap tetap diambil ulang dari database agar konsisten.
-6. **Least Privilege:** Client tidak pernah memegang `SUPABASE_SERVICE_ROLE_KEY`. Penulisan langsung ke tabel dibatasi melalui RLS & RPC.
-
----
-
-## 2. Ruang Kerja & Routing
-
-| Route | Tujuan | Peran UX |
-|---|---|---|
-| `/` | Halaman pemilihan ruang kerja & identitas demo `Rasa & Co. Kitchen` | Tanpa login; menyimpan pilihan terakhir (mis. `localStorage`) untuk kenyamanan navigasi |
-| `/cashier` | Katalog produk, jenis pesanan, pilih meja, keranjang, checkout simulasi, struk cetak, riwayat, status langsung | Terminal transaksi cepat, ramah sentuhan tablet |
-| `/kitchen` | Kitchen Display System (`New`, `Preparing`, `Ready`), penghitung waktu, notifikasi visual (suara opsional) | Keterbacaan tinggi dari jarak jauh, minim navigasi |
-| `/owner` | KPI ringkas, grafik penjualan (`hari ini` / `7 hari` / `30 hari`), produk terlaris, transaksi terbaru, CRUD produk, ringkasan meja, activity log | Dashboard operasional bisnis yang bersih |
-
----
-
-## 3. Rencana Struktur Folder
-
+## Lapisan
 ```text
-DemoPOS/
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx              # Font Manrope & Inter, metadata, Global DemoState Listener
-│   │   ├── globals.css             # Design tokens Tailwind, warna merek, print stylesheet struk
-│   │   ├── page.tsx                # / — Pemilihan ruang kerja
-│   │   ├── cashier/page.tsx        # /cashier
-│   │   ├── kitchen/page.tsx        # /kitchen
-│   │   ├── owner/page.tsx          # /owner
-│   │   └── api/                    # Route handlers (jika perlu endpoint HTTP / rate-limit)
-│   ├── components/
-│   │   ├── ui/                     # Custom UI primitives (Button, Badge, Card, Modal/Drawer, Input, Table)
-│   │   ├── layout/                 # WorkspaceShell, NavSwitcher, ResponsiveSidebar/BottomNav, DemoResetBanner
-│   │   ├── cashier/                # ProductGrid, CategoryBar, TablePicker, CartPanel/Drawer, PaymentModal, ReceiptView
-│   │   ├── kitchen/                # TicketColumn, TicketCard, ElapsedTimer, NewOrderAlert
-│   │   └── owner/                  # SummaryStrip, SalesCharts (Recharts), TopProducts, ProductManager, TablesOverview, ActivityFeed
-│   ├── lib/
-│   │   ├── supabase/
-│   │   │   ├── client.ts           # Browser client (anon key)
-│   │   │   ├── server.ts           # Server client (anon/server context)
-│   │   │   └── admin.ts            # Server-only helper (jika diperlukan; tidak boleh di-import client)
-│   │   ├── services/               # Logika bisnis & pembungkus query/RPC
-│   │   ├── validators/             # Validasi input server & client (schema)
-│   │   ├── constants/              # Status transitions, label UI, breakpoint config, format Rupiah
-│   │   └── utils/                  # Formatter tanggal WIB, idempotency key generator, helper lain
-│   ├── hooks/
-│   │   ├── useRealtimeSync.ts      # Subscribe/unsubscribe aman + reconnect handling
-│   │   ├── useDemoGeneration.ts    # Pantau demo_state.generation & reset state client
-│   │   └── useCart.ts              # State keranjang lokal (tidak menulis DB sebelum checkout)
-│   └── types/
-│       └── database.ts             # TypeScript types untuk seluruh tabel & RPC
-├── supabase/
-│   ├── migrations/                 # SQL schema, constraints, indexes, RLS, RPC functions
-│   └── seed.sql                    # Seed awal Rasa & Co. Kitchen (6 kategori, 20–30 produk, 8–12 meja)
-├── public/images/products/         # Aset gambar produk dengan rasio aspek konsisten
-├── PROJECT_BRIEF.MD
-├── ARCHITECTURE.md
-├── TASKS.md
-├── README.md
-└── AGENTS.md
+UI (/, /cashier, /kitchen, /owner)
+ ├─ BACA : Supabase anon client (SELECT saja) + Realtime
+ └─ TULIS: Next.js Server Action / Route Handler
+             (validasi input + rate limit)
+                 └─ PostgreSQL RPC (service role, atomik)
 ```
 
----
-
-## 4. Perancangan Database (Supabase PostgreSQL)
-
-Semua tabel utama menggunakan **UUID** sebagai primary key dan timestamp bertipe **`TIMESTAMPTZ`**.
-
-### 4.1 Diagram Relasi
-
-```mermaid
-erDiagram
-    restaurants ||--o{ categories : has
-    restaurants ||--o{ restaurant_tables : has
-    restaurants ||--o{ orders : receives
-    restaurants ||--o{ activity_logs : logs
-    categories ||--o{ products : contains
-    restaurant_tables |o--o{ orders : assigned_to
-    orders ||--o{ order_items : contains
-    orders ||--o{ payments : paid_by
-    orders ||--o{ kitchen_tickets : generates
-    products ||--o{ order_items : referenced_by
-
-    demo_state {
-        uuid id PK
-        bigint generation
-        timestamptz last_reset_at
-        timestamptz next_reset_at
-        boolean is_resetting
-    }
+## Struktur Folder
+```text
+src/
+  app/                 page.tsx, cashier/, kitchen/, owner/
+  components/ui/       komponen dasar
+  components/{cashier,kitchen,owner}/
+  features/            logika bisnis per domain (orders, products, ...)
+  server/              actions, validasi, rate limit (server-only)
+  lib/supabase/        client.ts (anon), server.ts (service role)
+  types/               tipe database
+supabase/
+  migrations/
+  seed.sql
 ```
 
-### 4.2 Ringkasan 10 Tabel
+## Data
+Tabel: `restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`. Kolom rinci ada di brief §7.
 
-| Tabel | Kolom Kunci & Catatan Penting |
+- Primary key UUID, foreign key, check constraint (quantity > 0, nilai uang >= 0).
+- Uang: `NUMERIC(12,2)`. Waktu: `TIMESTAMPTZ`; batas "hari ini" memakai `Asia/Jakarta`.
+- `order_items` menyimpan snapshot nama dan harga.
+- Index: `orders(created_at)`, `orders(order_status)`, `order_items(order_id)`, `kitchen_tickets(status)`, `products(category_id)`.
+
+## Alur Tulis
+| RPC | Tugas |
 |---|---|
-| `restaurants` | `id`, `name`, `description`, `address`, `phone`, `created_at` |
-| `categories` | `id`, `restaurant_id` (FK), `name`, `description`, `display_order`, `created_at` |
-| `products` | `id`, `restaurant_id` (FK), `category_id` (FK), `name`, `description`, `price` (`NUMERIC(12,2)`), `image_url`, `is_available`, `created_at`, `updated_at` |
-| `restaurant_tables` | `id`, `restaurant_id` (FK), `table_number`, `capacity`, `status` (`available` \| `occupied` \| `reserved`) |
-| `orders` | `id`, `restaurant_id` (FK), `order_number`, `table_id` (FK nullable), `order_type` (`dine_in` \| `takeaway`), `order_status` (`pending` \| `preparing` \| `ready` \| `completed` \| `cancelled`), `payment_status` (`unpaid` \| `paid` \| `refunded`), `subtotal`, `discount`, `total`, `notes`, `created_at`, `completed_at` (nullable), ditambah dukungan `idempotency_key` (unique) untuk mencegah pesanan ganda |
-| `order_items` | `id`, `order_id` (FK), `product_id` (FK), **`product_name` (snapshot)**, **`unit_price` (snapshot)**, `quantity` (>0), `subtotal`, `notes` |
-| `payments` | `id`, `order_id` (FK), `payment_method` (`cash` \| `qris` \| `card`), `amount`, `payment_status`, `paid_at` |
-| `kitchen_tickets` | `id`, `order_id` (FK), `status` (`new` \| `preparing` \| `ready` \| `cancelled`), `received_at`, `started_at`, `ready_at` |
-| `activity_logs` | `id`, `restaurant_id` (FK), `actor_role`, `action`, `entity_type`, `entity_id` (nullable), `description`, `created_at` |
-| `demo_state` | `id`, `generation` (`BIGINT`), `last_reset_at`, `next_reset_at`, `is_resetting` |
+| `create_paid_order` | Cek idempotency key, ketersediaan produk, dan meja; hitung total di DB; buat order, items, payment, ticket, log; tandai meja occupied |
+| `update_kitchen_status` | Kunci baris, validasi transisi, sinkronkan status order, catat log |
+| `complete_order` / `cancel_order` | Tutup order, atur meja dan pembayaran, catat log |
+| `upsert_product` | Tambah/ubah produk, harga, kategori, ketersediaan, catat log |
+| `reset_demo` | Kembalikan data awal |
 
-### 4.3 Integritas & Transisi Status
+Checkout adalah satu transaksi: gagal satu, batal semua.
 
-- **Constraints:** `price >= 0`, `quantity > 0`, `subtotal >= 0`, `discount >= 0`, `total >= 0`, CHECK constraint untuk nilai enum status/metode bayar/tipe pesanan.
-- **Indexes:** Indeks pada FK utama, `orders(created_at DESC)`, `orders(order_status)`, `orders(order_number)`, `orders(idempotency_key)`, `kitchen_tickets(status, received_at)`, `products(category_id, is_available)`, `activity_logs(created_at DESC)`.
-- **Transisi Status Dapur (Strict):**
-  - `new` → `preparing` (`Start Preparing`)
-  - `preparing` → `ready` (`Mark as Ready`)
-  - `ready` **tidak boleh** kembali ke `new` pada alur normal.
-- **Snapshot Harga:** Perubahan `products.name` atau `products.price` tidak pernah mengubah baris `order_items` lama.
-- **Audit Trail:** Riwayat transaksi tidak dihapus selama operasional normal (hanya dibersihkan oleh proses reset demo terjadwal).
+## Status
+| Aksi | Order | Ticket |
+|---|---|---|
+| Checkout berhasil | pending | new |
+| Start Preparing | preparing | preparing |
+| Mark as Ready | ready | ready |
+| Selesaikan | completed | ready |
+| Batalkan | cancelled | cancelled |
 
----
+Transisi di luar tabel ditolak di database.
 
-## 5. Logika Backend & PostgreSQL RPC
-
-Seluruh operasi penting yang mengubah beberapa tabel dijalankan via RPC atomik:
-
-| RPC / Service | Fungsi & Validasi Server |
+## Realtime
+| Workspace | Tabel |
 |---|---|
-| `create_order_and_checkout(...)` | Validasi `idempotency_key` (jika sudah ada, kembalikan order yang sama); validasi produk tersedia; hitung ulang `subtotal`, `discount`, `total` dari harga DB; validasi meja (`available`) jika `dine_in`; buat `orders`, snapshot `order_items`, `payments` (simulasi), `kitchen_tickets` (`new`), update meja menjadi `occupied`, catat `activity_logs`. |
-| `update_kitchen_ticket_status(...)` | Validasi transisi status valid (`new → preparing → ready`), tangani kondisi *concurrent update*, sinkronkan `orders.order_status`, isi `started_at`/`ready_at`, catat `activity_logs`. |
-| `complete_or_cancel_order(...)` | Opsional/lengkap sesuai alur penyelesaian pesanan; bebaskan meja bila perlu & catat `activity_logs`. |
-| `manage_product(...)` | Tambah/ubah produk, harga, kategori, atau toggle `is_available`; catat `activity_logs` perubahan ketersediaan. |
-| `reset_demo_data()` | **Khusus server/Supabase Cron** (bukan publik/client). Advisory lock → tandai `is_resetting = true` → hapus transaksi/ticket/payment/log lama → pulihkan status meja & ketersediaan/harga produk awal → naikkan `demo_state.generation` → perbarui `last_reset_at` & `next_reset_at` → commit (rollback penuh bila gagal). |
+| Kasir | orders, kitchen_tickets, products, restaurant_tables |
+| Dapur | kitchen_tickets, orders |
+| Owner | orders, payments, products, activity_logs |
 
-### Keamanan & Proteksi Demo Publik
+- Semua workspace juga memantau `demo_state`. Owner memantau `restaurant_tables` untuk ringkasan meja.
+- Tabel harus masuk publication `supabase_realtime` dan punya policy SELECT untuk anon.
+- Event hanya pemicu untuk fetch ulang. Fetch ulang juga saat reconnect.
+- Unsubscribe saat komponen dilepas. Notifikasi dapur dideduplikasi per ticket ID.
 
-- **RLS aktif** pada seluruh tabel; blokir penulisan langsung dari role anon ke tabel transaksi jika tidak melalui RPC/server.
-- **Rate limiting** pada endpoint/aksi publik untuk mencegah spam pesanan.
-- **Idempotency key** di sisi client per percobaan checkout + unique constraint di DB untuk mencegah double submit.
-- **Tidak ada** `SUPABASE_SERVICE_ROLE_KEY` di bundle browser.
-- **Reset terisolasi** hanya untuk eksekusi terjadwal dengan hak akses khusus.
+## Reset
+- Supabase Cron memanggil `reset_demo()` pukul 00, 06, 12, 18 WIB. Dalam UTC: `0 5,11,17,23 * * *`.
+- Satu transaksi dengan advisory lock. Jika gagal, rollback.
+- RPC tulis harus memakai lock yang sama (mode shared) agar tidak bertabrakan dengan reset.
+- `generation` naik; client mengosongkan keranjang dan memuat ulang data. Client juga mengecek generation saat reconnect.
 
----
+## Keamanan
+- RLS aktif di semua tabel. Anon hanya boleh SELECT data demo.
+- Cabut `EXECUTE` RPC dari `public`, `anon`, `authenticated`.
+- Rate limit disimpan di database atau store eksternal, bukan memori server.
+- Batasi panjang teks dari pengunjung (catatan, nama produk) karena terlihat oleh semua orang.
+- Pemilihan role bukan autentikasi.
 
-## 6. Integrasi Real-time
+## Env
+```text
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=    # server saja
+```
 
-Menggunakan **Supabase Realtime PostgreSQL Changes**:
+## Keputusan Usulan (belum disetujui)
+Bagian ini mengisi celah yang belum diatur brief. Alur di atas sudah mengasumsikan usulan ini.
 
-| Ruang Kerja | Tabel yang Dipantau | Catatan |
+| # | Celah | Usulan |
 |---|---|---|
-| Kasir (`/cashier`) | `orders`, `kitchen_tickets`, `products`, `restaurant_tables` | Update status pesanan, stok/ketersediaan menu, status meja |
-| Dapur (`/kitchen`) | `kitchen_tickets`, `orders` | Pesanan masuk baru & perubahan status |
-| Pemilik (`/owner`) | `orders`, `payments`, `products`, `activity_logs` | Metrik, grafik, transaksi terbaru, produk, log aktivitas |
-| Semua Klien | `demo_state` | Pantau perubahan `generation` akibat auto-reset 6 jam |
-
-**Aturan Implementasi Realtime:**
-- Ambil data awal langsung dari database (bukan menunggu event pertama).
-- Ambil `order_items` melalui query relasi pesanan saat diperlukan.
-- Bersihkan subscription (`removeChannel`) ketika komponen unmount.
-- Saat menerima event relevan, lakukan *refetch* terkontrol agar data selalu akurat (cegah notifikasi duplikat untuk `ticket_id` yang sama).
-- Sediakan indikator koneksi & strategi *reconnect* saat jaringan terputus.
-
----
-
-## 7. Mekanisme Auto-Reset Demo (Setiap 6 Jam)
-
-- **Jadwal (WIB):** `00:00`, `06:00`, `12:00`, `18:00`.
-- **Eksekusi:** Supabase Cron memanggil fungsi `reset_demo_data()` di server (dengan PostgreSQL advisory lock).
-- **Reaksi Klien saat `demo_state.generation` berubah:**
-  1. Kosongkan keranjang lokal & state transaksi sementara.
-  2. Refetch produk, meja, pesanan, dan dashboard.
-  3. Tampilkan notifikasi banner/toast bahwa data demo telah diperbarui.
-  4. Pastikan tidak ada data pra-reset yang tersisa di layar atau `localStorage`.
-
----
-
-## 8. Desain Visual & Responsif (PC, Laptop, Tablet iPad/Tab, + Mobile)
-
-### 8.1 Arah Visual & Design Tokens
-
-- **Gaya:** Profesional, bersih, fungsional, tanpa dekorasi berlebihan (tanpa gradient masif, glassmorphism, atau sudut membulat ekstrem).
-- **Palet Utama:** Deep Forest `#183C32`, Forest Green `#245B49`, Warm Ivory `#F8F7F2`, Pure White `#FFFFFF`, Charcoal `#252923`, Muted Gray `#7B817A`, Border Gray `#E7E8E2`.
-- **Warna Status:** Success `#24845A`, Warning `#D58B36`, Danger `#C44D4D`, Information `#4779B8`.
-- **Tipografi:** `Manrope` untuk judul utama/section, `Inter` untuk isi, form, tabel, dan angka (`tabular-nums` untuk harga, timer, dan metrik agar sejajar).
-
-### 8.2 Strategi Breakpoint & Perangkat Utama
-
-Prioritas kompatibilitas eksplisit: **PC / Desktop, Laptop, dan Tablet (iPad / Android Tab — *portrait* & *landscape*)**, dengan ponsel tetap usable (khususnya `/owner`).
-
-| Tier Perangkat | Lebar Viewport (acuan Tailwind) | Pola Navigasi & Tata Letak Umum |
-|---|---|---|
-| **Mobile (Ponsel)** | `< 768px` (default) | Single-column, menu navigasi ringkas (drawer/bottom bar), fokus keterbacaan `/owner` |
-| **Tablet Portrait** (iPad / Tab vertikal) | `768px – 1023px` (`md`) | Navigasi ringkas / *collapsible sidebar* atau top bar kompak; panel keranjang menjadi *slide-over drawer* / tombol sticky di bawah agar katalog tetap lega |
-| **Tablet Landscape & Laptop** | `1024px – 1439px` (`lg` / `xl`) | Sidebar terstruktur (bisa *compact* di `1024px`), layout *split-view* aktif untuk Kasir & 3 kolom KDS yang pas tanpa *horizontal scroll* |
-| **PC / Desktop** | `≥ 1440px` (`2xl`) | Ruang kerja penuh dengan lebar konten terkelola, grid katalog lebih rapat, panel keranjang tetap terlihat di kanan, grafik & tabel Pemilik berdampingan |
-
-### 8.3 Adaptasi Per Ruang Kerja (PC / Laptop / Tablet)
-
-- **`/` (Pilih Ruang Kerja):**
-  - PC/Laptop: 3 kartu sejajar horizontal dengan kontras jelas & identitas `Rasa & Co. Kitchen`.
-  - Tablet portrait: grid 2–3 kolom proporsional atau vertikal rapi dengan area ketuk besar.
-- **`/cashier` (Kasir):**
-  - PC & Laptop & Tablet *landscape*: **Split-view** (katalog produk kiri ±65–70% dengan 3–4 kolom produk, keranjang tetap terlihat di kanan ±30–35%).
-  - Tablet *portrait*: Katalog full-width (2–3 kolom) + *sticky bottom summary bar* yang membuka **drawer keranjang/checkout**.
-  - Tombol kategori & item cepat diketuk pada layar sentuh iPad/Tab; pencarian & pilih meja selalu mudah dijangkau.
-  - Struk digital dilengkapi `@media print` bersih agar rapi saat dicetak dari browser.
-- **`/kitchen` (Dapur / KDS):**
-  - PC, Laptop & Tablet *landscape*: **3 kolom sejajar** (`New` | `Preparing` | `Ready`) mengisi tinggi layar (`100dvh`) dengan scroll internal per kolom agar tidak perlu scroll seluruh halaman.
-  - Tablet *portrait*: Tab filter status (`New`, `Preparing`, `Ready`) atau tumpukan rapi agar kartu tiket tetap besar dan terbaca dari jarak jauh.
-  - Nomor pesanan & tombol aksi (`Start Preparing`, `Mark as Ready`) berukuran besar dan kontras tinggi.
-- **`/owner` (Pemilik):**
-  - PC & Laptop: Ringkasan KPI kompak dalam 1 baris terpadu, grafik penjualan 2 kolom, tabel produk/transaksi penuh & bersih.
-  - Tablet *portrait* / *landscape*: Grid KPI 2×2, grafik bertumpuk proporsional, tabel dengan *horizontal scroll container* terisolasi (`overflow-x-auto`) agar halaman utama tidak meluber.
-
-### 8.4 Ergonomi Sentuh & Kompatibilitas Browser Tablet
-
-- **Touch target minimum:** `44×44px` untuk semua tombol, tab kategori, +/- jumlah item, pilih meja, dan aksi KDS.
-- **Tanpa hover-only:** Semua aksi penting (edit, hapus, ubah ketersediaan, lihat detail) selalu terlihat atau dapat diakses lewat tap/klik.
-- **Viewport stabil:** Gunakan `min-h-dvh` / `h-dvh` (bukan hanya `100vh`) dan `safe-area-inset` agar pas di Safari iPadOS & Chrome Android Tab.
-- **Pencegahan zoom tidak sengaja:** Ukuran font input minimal `16px` pada layar sentuh agar browser iPad/tablet tidak auto-zoom saat mengetik catatan atau pencarian.
-- **Kualitas layout:** Hindari horizontal overflow halaman utama (`overflow-x-hidden` tidak boleh dipakai untuk menutupi layout rusak).
-
----
-
-## 9. Penanganan Kesalahan & Konsistensi Data
-
-Setiap layar yang memuat atau mengubah data wajib menangani state:
-- **Loading state** (skeleton/spinner halus)
-- **Empty state** (pesan jelas bila belum ada transaksi/filter kosong)
-- **Error state** (pesan ramah pengguna + opsi coba lagi, tanpa bocor detail internal)
-- **Disabled / Pending state** (cegah double-click saat checkout/update status)
-- **Offline / Realtime disconnect banner** (info jelas saat koneksi terputus & status reconnect)
+| 1 | Siapa yang menyelesaikan order | Kasir menekan "Selesaikan" saat status ready |
+| 2 | Kapan meja kosong lagi | Saat order completed atau cancelled |
+| 3 | Aturan pembatalan | Hanya kasir, hanya saat pending; payment jadi refunded |
+| 4 | Sumber diskon | Pilihan preset (0%, 5%, 10%), dihitung di DB |
+| 5 | Idempotency key tidak ada di skema | Tambah `orders.idempotency_key` UNIQUE |
+| 6 | Produk tambahan/editan saat reset | Kembalikan seluruh produk persis seperti seed |
+| 7 | Gambar produk baru | Pilih dari gambar bawaan, tanpa upload publik |
+| 8 | Hitungan pendapatan | Hanya payment `paid` |
