@@ -18,34 +18,34 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 1 — Fondasi
 
 ### 1.1 Init Project Next.js
-- [ ] Init Next.js + TypeScript + Tailwind (init di folder sementara lalu pindahkan jika bentrok dengan `README.md`/file `.md`)
-- [ ] Install dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`, `@supabase/ssr` jika perlu)
-- [ ] Pastikan `npm run lint` dan `npm run build` lolos
+- [x] Init Next.js + TypeScript + Tailwind (init di folder sementara lalu pindahkan jika bentrok dengan `README.md`/file `.md`)
+- [x] Install dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`)
+- [x] Pastikan `npm run lint` dan `npm run build` lolos
 
 ### 1.2 Konfigurasi Dasar & Env
-- [ ] Setup Git (pastikan `.gitignore` mengabaikan `.env.local`)
-- [ ] Buat `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
-- [ ] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
+- [x] Setup Git (pastikan `.gitignore` mengabaikan `.env.local`)
+- [x] Buat `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+- [x] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
 
 ### 1.3 Setup Supabase Client
-- [ ] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
-- [ ] Buat `src/lib/supabase/server.ts` (service role, `server-only`)
-- [ ] Buat kerangka `src/types/` untuk tipe database
+- [x] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
+- [x] Buat `src/lib/supabase/server.ts` (service role, server-only guard)
+- [x] Buat kerangka `src/types/` untuk tipe database (`src/types/database.ts`)
 
 ### 1.4 Database Migration
-- [ ] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
-- [ ] Tambah `orders.idempotency_key` UNIQUE, check constraint, foreign key, dan index
-- [ ] Aktifkan RLS di semua tabel (anon hanya SELECT) dan publication `supabase_realtime`
+- [x] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
+- [x] Tambah `orders.idempotency_key` UNIQUE, check constraint, foreign key, dan index
+- [x] Aktifkan RLS di semua tabel (anon hanya SELECT) dan publication `supabase_realtime`
 
 ### 1.5 Seed Data Demo
-- [ ] `supabase/seed.sql`: **Rasa & Co. Kitchen**
-- [ ] 6 kategori dan 24 produk (sesuai daftar gambar di `public/images/products/`)
-- [ ] 8–12 meja (`available`) dan baris awal `demo_state`
+- [x] `supabase/seed.sql`: **Rasa & Co. Kitchen**
+- [x] 6 kategori dan 24 produk (sesuai daftar gambar di `public/images/products/`)
+- [x] 8–12 meja (`available`) dan baris awal `demo_state`
 
 ### 1.6 Shell Aplikasi & Halaman `/`
-- [ ] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
-- [ ] Simpan pilihan workspace terakhir + label demo **Rasa & Co. Kitchen**
-- [ ] Navigasi/switcher antar workspace (`/cashier`, `/kitchen`, `/owner`)
+- [x] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
+- [x] Simpan pilihan workspace terakhir + label demo **Rasa & Co. Kitchen**
+- [x] Navigasi/switcher antar workspace (`/cashier`, `/kitchen`, `/owner`)
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-_(Tulis tanggal, subbab yang selesai, kendala, langkah berikutnya.)_
+- **2026-12-22:** Tahap 1 (**Fondasi**) selesai semua (`1.1`–`1.6`). Migration & seed sudah dijalankan dan dicek di Supabase. Halaman `/`, switcher navigasi, dan shell route `/cashier`, `/kitchen`, `/owner` lolos `lint`, `tsc --noEmit`, dan `build`. Berikutnya: **Tahap 2 — Backend** (`2.1` RPC `create_paid_order`).
