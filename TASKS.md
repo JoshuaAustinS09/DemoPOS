@@ -28,9 +28,9 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
 
 ### 1.3 Setup Supabase Client
-- [ ] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
-- [ ] Buat `src/lib/supabase/server.ts` (service role, `server-only`)
-- [ ] Buat kerangka `src/types/` untuk tipe database
+- [x] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
+- [x] Buat `src/lib/supabase/server.ts` (service role, server-only guard)
+- [x] Buat kerangka `src/types/` untuk tipe database (`src/types/database.ts`)
 
 ### 1.4 Database Migration
 - [ ] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-22:** Selesai `0.1`, `0.2`, `1.1`, `1.2`. Next.js 16.5.3 (App Router, TypeScript, Tailwind CSS 4, ESLint), dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`), `.env.example`, `.gitignore`, font `Inter`/`Manrope`, dan palet warna **Rasa & Co. Kitchen** sudah terpasang dan lolos `lint`, `tsc --noEmit`, `build`. Berikutnya: `1.3` (Setup Supabase Client) setelah user membuat project Supabase.
+- **2026-12-22:** Selesai `1.3`. Membuat `src/types/database.ts`, `src/lib/supabase/client.ts` (anon read/realtime), dan `src/lib/supabase/server.ts` (service role, guard server-only). Lolos `lint` dan `tsc --noEmit`. Berikutnya: `1.4` (Database Migration).
