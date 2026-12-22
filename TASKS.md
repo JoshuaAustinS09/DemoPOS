@@ -43,9 +43,9 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] 8–12 meja (`available`) dan baris awal `demo_state`
 
 ### 1.6 Shell Aplikasi & Halaman `/`
-- [ ] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
-- [ ] Simpan pilihan workspace terakhir + label demo **Rasa & Co. Kitchen**
-- [ ] Navigasi/switcher antar workspace (`/cashier`, `/kitchen`, `/owner`)
+- [x] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
+- [x] Simpan pilihan workspace terakhir + label demo **Rasa & Co. Kitchen**
+- [x] Navigasi/switcher antar workspace (`/cashier`, `/kitchen`, `/owner`)
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-22:** Draft file `1.4` (`supabase/migrations/20261222000001_initial_schema.sql`) dan `1.5` (`supabase/seed.sql`) selesai dibuat. Belum dicentang karena menunggu dijalankan & diuji di Supabase SQL Editor / `supabase db push`. Berikutnya: verifikasi tabel & seed di Supabase, lalu lanjut `1.6`.
+- **2026-12-22:** Tahap 1 (**Fondasi**) selesai semua (`1.1`–`1.6`). Migration & seed sudah dijalankan dan dicek di Supabase. Halaman `/`, switcher navigasi, dan shell route `/cashier`, `/kitchen`, `/owner` lolos `lint`, `tsc --noEmit`, dan `build`. Berikutnya: **Tahap 2 — Backend** (`2.1` RPC `create_paid_order`).
