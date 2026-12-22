@@ -1,66 +1,191 @@
 # TASKS.md — Siteworthy Restaurant POS
 
 Status: **Perencanaan**. Centang hanya setelah diuji.
+> Kerjakan **1 subbab per sesi** agar konteks tetap hemat dan hasil teruji rapi.
 
-## Tahap 0 — Keputusan
-- [ ] Setujui/ubah "Keputusan Usulan" di ARCHITECTURE.md
-- [ ] Pilih platform hosting (mengizinkan penggunaan komersial)
-- [ ] Siapkan 20–30 gambar produk berlisensi jelas, rasio seragam
+## Tahap 0 — Keputusan & Aset
+
+### 0.1 Keputusan & Hosting
+- [x] Setujui/ubah "Keputusan Usulan" di `ARCHITECTURE.md`
+- [x] Pilih platform hosting (Vercel untuk demo)
+
+### 0.2 Aset Produk
+- [x] Generate/siapkan 24 gambar produk **Rasa & Co. Kitchen** (rasio seragam 4:3)
+- [x] Simpan ke `public/images/products/` sesuai nama file (`.jpeg`)
+
+---
 
 ## Tahap 1 — Fondasi
-- [ ] Init Next.js + TypeScript + Tailwind (jika folder berisi README.md, init di folder sementara lalu pindahkan)
-- [ ] Setup Git dan `.env.example`
-- [ ] Setup Supabase
-- [ ] Migration 10 tabel, constraint, index, RLS
-- [ ] Seed: Rasa & Co. Kitchen, 5–6 kategori, 20–30 produk, 8–12 meja, `demo_state`
-- [ ] Halaman pilih workspace (simpan pilihan, label demo)
-- [ ] Navigasi antar workspace
 
-## Tahap 2 — Backend
-- [ ] `create_paid_order` + idempotency
-- [ ] `update_kitchen_status`
-- [ ] `complete_order`, `cancel_order`
-- [ ] `upsert_product`
-- [ ] Activity log
-- [ ] Validasi server + rate limit
+### 1.1 Init Project Next.js
+- [ ] Init Next.js + TypeScript + Tailwind (init di folder sementara lalu pindahkan jika bentrok dengan `README.md`/file `.md`)
+- [ ] Install dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`, `@supabase/ssr` jika perlu)
+- [ ] Pastikan `npm run lint` dan `npm run build` lolos
 
-## Tahap 3 — Kasir
-- [ ] Katalog, pencarian, filter kategori
-- [ ] Dine-in/takeaway dan pilih meja
-- [ ] Keranjang (jumlah, catatan, diskon)
-- [ ] Checkout + simulasi cash/QRIS/card
-- [ ] Struk + print
-- [ ] Riwayat dan status live
+### 1.2 Konfigurasi Dasar & Env
+- [ ] Setup Git (pastikan `.gitignore` mengabaikan `.env.local`)
+- [ ] Buat `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+- [ ] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
 
-## Tahap 4 — Dapur
-- [ ] Kolom New / Preparing / Ready
-- [ ] Realtime + reconnect
-- [ ] Tombol status
-- [ ] Timer dan notifikasi tanpa duplikat
+### 1.3 Setup Supabase Client
+- [ ] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
+- [ ] Buat `src/lib/supabase/server.ts` (service role, `server-only`)
+- [ ] Buat kerangka `src/types/` untuk tipe database
 
-## Tahap 5 — Owner
-- [ ] Ringkasan metrik
-- [ ] Grafik + filter hari ini / 7 / 30 hari
-- [ ] Produk terlaris dan transaksi terbaru
-- [ ] Kelola produk
-- [ ] Ringkasan meja dan riwayat aktivitas
+### 1.4 Database Migration
+- [ ] Migration 10 tabel (`restaurants`, `categories`, `products`, `restaurant_tables`, `orders`, `order_items`, `payments`, `kitchen_tickets`, `activity_logs`, `demo_state`)
+- [ ] Tambah `orders.idempotency_key` UNIQUE, check constraint, foreign key, dan index
+- [ ] Aktifkan RLS di semua tabel (anon hanya SELECT) dan publication `supabase_realtime`
 
-## Tahap 6 — Reset
-- [ ] `reset_demo()` + advisory lock
-- [ ] Supabase Cron
-- [ ] Pemantauan generation di client
-- [ ] Uji reset dan rollback
+### 1.5 Seed Data Demo
+- [ ] `supabase/seed.sql`: **Rasa & Co. Kitchen**
+- [ ] 6 kategori dan 24 produk (sesuai daftar gambar di `public/images/products/`)
+- [ ] 8–12 meja (`available`) dan baris awal `demo_state`
+
+### 1.6 Shell Aplikasi & Halaman `/`
+- [ ] Halaman pilih workspace `/` (3 kartu: Kasir, Dapur, Owner, tanpa login)
+- [ ] Simpan pilihan workspace terakhir + label demo **Rasa & Co. Kitchen**
+- [ ] Navigasi/switcher antar workspace (`/cashier`, `/kitchen`, `/owner`)
+
+---
+
+## Tahap 2 — Backend (RPC & Server Actions)
+
+### 2.1 RPC Pesanan & Pembayaran
+- [ ] `create_paid_order` (advisory lock shared, idempotency key, validasi ketersediaan produk & meja, hitung total + diskon 0/5/10% di DB, buat order/items/payment/ticket/log, tandai meja `occupied`)
+- [ ] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
+
+### 2.2 RPC Status Dapur & Penutupan Order
+- [ ] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
+- [ ] `complete_order` (hanya dari `ready`, kosongkan meja, catat log)
+- [ ] `cancel_order` (hanya saat `pending`, payment jadi `refunded`, kosongkan meja, catat log)
+
+### 2.3 RPC Pengelolaan Produk & Activity Log
+- [ ] `upsert_product` (tambah/ubah produk, harga, kategori, ketersediaan, catat log)
+- [ ] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
+
+### 2.4 Lapisan Server Next.js
+- [ ] Validasi input di `src/server/` (termasuk batas panjang teks)
+- [ ] Rate limit berbasis database/store eksternal (bukan memori server)
+- [ ] Server Actions / Route Handlers memanggil RPC via service role
+
+---
+
+## Tahap 3 — Workspace Kasir (`/cashier`)
+
+### 3.1 Katalog & Filter
+- [ ] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
+- [ ] Pencarian produk & filter kategori
+- [ ] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
+
+### 3.2 Jenis Pesanan & Meja
+- [ ] Toggle `Dine-in` / `Takeaway`
+- [ ] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
+
+### 3.3 Keranjang Pesanan
+- [ ] Tambah, hapus, ubah jumlah, dan catatan per item
+- [ ] Pilihan diskon preset (`0%`, `5%`, `10%`)
+- [ ] Ringkasan subtotal, diskon, total (tidak menulis ke DB sebelum checkout)
+
+### 3.4 Checkout & Simulasi Pembayaran
+- [ ] Modal/panel ringkasan sebelum bayar
+- [ ] Pilih metode pembayaran (`Cash`, `QRIS`, `Card`)
+- [ ] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
+
+### 3.5 Struk & Print
+- [ ] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
+- [ ] Tombol cetak via `window.print()` dengan style print bersih
+
+### 3.6 Riwayat & Status Live
+- [ ] Daftar riwayat transaksi + status pembayaran & status dapur
+- [ ] Aksi `Selesaikan` (saat `ready`) dan `Batalkan` (saat `pending`)
+- [ ] Langganan Realtime (`orders`, `kitchen_tickets`, `products`, `restaurant_tables`) + fetch ulang saat reconnect
+
+---
+
+## Tahap 4 — Workspace Dapur (`/kitchen`)
+
+### 4.1 Papan KDS
+- [ ] Layout 3 kolom: `New`, `Preparing`, `Ready`
+- [ ] Kartu tiket menampilkan nomor order, meja/jenis, waktu, item, jumlah, catatan
+
+### 4.2 Aksi Status & Validasi
+- [ ] Tombol `Start Preparing` dan `Mark as Ready` memanggil `update_kitchen_status`
+- [ ] Loading & error state per tiket
+
+### 4.3 Realtime, Timer, & Notifikasi
+- [ ] Langganan Realtime (`kitchen_tickets`, `orders`) + reconnect fetch ulang
+- [ ] Penghitung waktu (timer) sejak tiket diterima
+- [ ] Notifikasi visual pesanan baru tanpa duplikat per ticket ID
+
+---
+
+## Tahap 5 — Workspace Owner (`/owner`)
+
+### 5.1 Ringkasan Metrik
+- [ ] Pendapatan hari ini (hanya payment `paid`, batas `Asia/Jakarta`)
+- [ ] Total pesanan, rata-rata nilai pesanan, dan produk terlaris
+
+### 5.2 Grafik & Filter Periode
+- [ ] Grafik pendapatan harian, tren jumlah pesanan, dan penjualan per metode pembayaran (Recharts)
+- [ ] Filter periode: Hari ini / 7 hari / 30 hari
+
+### 5.3 Produk Terlaris & Transaksi Terbaru
+- [ ] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
+- [ ] Tabel transaksi terbaru (nomor, waktu, jenis, total, status bayar & order)
+
+### 5.4 Kelola Produk
+- [ ] Daftar produk + tambah/edit produk (nama, deskripsi, harga, kategori, pilih gambar bawaan)
+- [ ] Toggle ketersediaan produk (langsung sinkron ke kasir)
+
+### 5.5 Ringkasan Meja & Activity Log
+- [ ] Tampilan status seluruh meja (`available`, `occupied`, `reserved`)
+- [ ] Daftar riwayat aktivitas (`activity_logs`)
+- [ ] Langganan Realtime (`orders`, `payments`, `products`, `activity_logs`, `restaurant_tables`)
+
+---
+
+## Tahap 6 — Reset Demo Otomatis
+
+### 6.1 RPC Reset & Lock
+- [ ] `reset_demo()` atomik dengan advisory lock eksklusif (rollback jika gagal)
+- [ ] Kembalikan produk, meja, dan hapus transaksi/log lama; naikkan `demo_state.generation`
+
+### 6.2 Penjadwalan Supabase Cron
+- [ ] Aktifkan cron jadwal `0 5,11,17,23 * * *` (00, 06, 12, 18 WIB)
+
+### 6.3 Pemantauan Generation di Client
+- [ ] Semua workspace memantau `demo_state.generation` (termasuk saat reconnect)
+- [ ] Reset keranjang & state sementara, fetch ulang semua data, tampilkan notifikasi reset
+
+### 6.4 Uji Reset
+- [ ] Uji `reset_demo()` dan skenario rollback
+
+---
 
 ## Tahap 7 — Uji & Deploy
+
+### 7.1 Uji Skenario Utama
 - [ ] Skenario A: transaksi dasar
 - [ ] Skenario B: alur dapur
 - [ ] Skenario C: ketersediaan produk
 - [ ] Skenario D: sinkron multi-tab/browser
+
+### 7.2 Uji Keandalan & Error
 - [ ] Skenario E: reset otomatis
-- [ ] Skenario F: error handling
-- [ ] Uji operasi bersamaan
-- [ ] Responsif: desktop, tablet, ponsel
-- [ ] Deploy
+- [ ] Skenario F: error handling (koneksi putus, double submit, operasi invalid)
+- [ ] Uji operasi bersamaan (concurrent status / checkout)
+
+### 7.3 Responsif & QA Visual
+- [ ] Cek tampilan desktop, tablet, dan ponsel untuk `/`, `/cashier`, `/kitchen`, `/owner`
+- [ ] Pastikan `npm run lint`, type check, dan `npm run build` lolos
+
+### 7.4 Deploy Vercel & Supabase
+- [ ] Set environment variables di Vercel
+- [ ] Push migration & seed ke Supabase production demo, aktifkan cron
+- [ ] Smoke test hasil deploy
+
+---
 
 ## Catatan Progres
-_(Tulis tanggal, yang selesai, kendala, langkah berikutnya.)_
+_(Tulis tanggal, subbab yang selesai, kendala, langkah berikutnya.)_

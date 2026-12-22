@@ -91,10 +91,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=    # server saja
 ```
 
-## Keputusan Usulan (belum disetujui)
-Bagian ini mengisi celah yang belum diatur brief. Alur di atas sudah mengasumsikan usulan ini.
+## Keputusan yang Disetujui
+Bagian ini mengisi celah yang belum diatur brief dan sudah disetujui pemilik proyek.
 
-| # | Celah | Usulan |
+| # | Celah | Keputusan |
 |---|---|---|
 | 1 | Siapa yang menyelesaikan order | Kasir menekan "Selesaikan" saat status ready |
 | 2 | Kapan meja kosong lagi | Saat order completed atau cancelled |
