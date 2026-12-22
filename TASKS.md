@@ -18,14 +18,14 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 1 — Fondasi
 
 ### 1.1 Init Project Next.js
-- [ ] Init Next.js + TypeScript + Tailwind (init di folder sementara lalu pindahkan jika bentrok dengan `README.md`/file `.md`)
-- [ ] Install dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`, `@supabase/ssr` jika perlu)
-- [ ] Pastikan `npm run lint` dan `npm run build` lolos
+- [x] Init Next.js + TypeScript + Tailwind (init di folder sementara lalu pindahkan jika bentrok dengan `README.md`/file `.md`)
+- [x] Install dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`)
+- [x] Pastikan `npm run lint` dan `npm run build` lolos
 
 ### 1.2 Konfigurasi Dasar & Env
-- [ ] Setup Git (pastikan `.gitignore` mengabaikan `.env.local`)
-- [ ] Buat `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
-- [ ] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
+- [x] Setup Git (pastikan `.gitignore` mengabaikan `.env.local`)
+- [x] Buat `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`)
+- [x] Siapkan font (`Inter`, `Manrope`) dan palet warna di Tailwind / `globals.css`
 
 ### 1.3 Setup Supabase Client
 - [ ] Buat `src/lib/supabase/client.ts` (anon client untuk baca & realtime)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-_(Tulis tanggal, subbab yang selesai, kendala, langkah berikutnya.)_
+- **2026-12-22:** Selesai `0.1`, `0.2`, `1.1`, `1.2`. Next.js 16.5.3 (App Router, TypeScript, Tailwind CSS 4, ESLint), dependency inti (`lucide-react`, `recharts`, `@supabase/supabase-js`), `.env.example`, `.gitignore`, font `Inter`/`Manrope`, dan palet warna **Rasa & Co. Kitchen** sudah terpasang dan lolos `lint`, `tsc --noEmit`, `build`. Berikutnya: `1.3` (Setup Supabase Client) setelah user membuat project Supabase.
