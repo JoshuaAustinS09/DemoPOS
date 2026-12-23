@@ -1,15 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Printer, RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardList,
+  Printer,
+  RefreshCw,
+  ShoppingBag,
+  Wifi,
+  WifiOff,
+  X,
+} from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
-import { createPaidOrderAction } from "@/server/actions";
+import {
+  cancelOrderAction,
+  completeOrderAction,
+  createPaidOrderAction,
+} from "@/server/actions";
 import type {
   Category,
   CreatePaidOrderResult,
   DiscountPreset,
+  KitchenTicket,
+  OrderItem,
   OrderType,
+  Payment,
   PaymentMethod,
   Product,
   Restaurant,
@@ -22,6 +39,10 @@ import {
   type DrinkIceOption,
 } from "./CartPanel";
 import { CheckoutModal } from "./CheckoutModal";
+import {
+  OrderHistoryPanel,
+  type CashierOrderRecord,
+} from "./OrderHistoryPanel";
 import { OrderTypeTablePicker } from "./OrderTypeTablePicker";
 import { ProductCatalog } from "./ProductCatalog";
 import { ReceiptModal, type ReceiptData } from "./ReceiptModal";
@@ -65,9 +86,12 @@ export function CashierWorkspace() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [orders, setOrders] = useState<CashierOrderRecord[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"catalog" | "history">("catalog");
+  const [isLive, setIsLive] = useState(false);
 
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -86,42 +110,103 @@ export function CashierWorkspace() {
   const [lastReceipt, setLastReceipt] = useState<ReceiptData | null>(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
 
+  const [actionOrderId, setActionOrderId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const loadCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
-    const [restaurantRes, categoriesRes, productsRes, tablesRes] =
-      await Promise.all([
-        supabase
-          .from("restaurants")
-          .select("*")
-          .order("created_at", { ascending: true })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("categories")
-          .select("*")
-          .order("display_order", { ascending: true }),
-        supabase
-          .from("products")
-          .select("*")
-          .order("name", { ascending: true }),
-        supabase
-          .from("restaurant_tables")
-          .select("*")
-          .order("table_number", { ascending: true }),
-      ]);
+    const [
+      restaurantRes,
+      categoriesRes,
+      productsRes,
+      tablesRes,
+      ordersRes,
+      orderItemsRes,
+      paymentsRes,
+      ticketsRes,
+    ] = await Promise.all([
+      supabase
+        .from("restaurants")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("categories")
+        .select("*")
+        .order("display_order", { ascending: true }),
+      supabase.from("products").select("*").order("name", { ascending: true }),
+      supabase
+        .from("restaurant_tables")
+        .select("*")
+        .order("table_number", { ascending: true }),
+      supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      supabase.from("order_items").select("*"),
+      supabase.from("payments").select("*"),
+      supabase.from("kitchen_tickets").select("*"),
+    ]);
 
     if (restaurantRes.error) throw restaurantRes.error;
     if (categoriesRes.error) throw categoriesRes.error;
     if (productsRes.error) throw productsRes.error;
     if (tablesRes.error) throw tablesRes.error;
+    if (ordersRes.error) throw ordersRes.error;
+    if (orderItemsRes.error) throw orderItemsRes.error;
+    if (paymentsRes.error) throw paymentsRes.error;
+    if (ticketsRes.error) throw ticketsRes.error;
+
+    const itemsByOrder = new Map<string, OrderItem[]>();
+    for (const item of orderItemsRes.data ?? []) {
+      const list = itemsByOrder.get(item.order_id) ?? [];
+      list.push(item);
+      itemsByOrder.set(item.order_id, list);
+    }
+
+    const paymentsByOrder = new Map<string, Payment[]>();
+    for (const payment of paymentsRes.data ?? []) {
+      const list = paymentsByOrder.get(payment.order_id) ?? [];
+      list.push(payment);
+      paymentsByOrder.set(payment.order_id, list);
+    }
+
+    const ticketByOrder = new Map<string, KitchenTicket>();
+    for (const ticket of ticketsRes.data ?? []) {
+      ticketByOrder.set(ticket.order_id, ticket);
+    }
+
+    const mergedOrders: CashierOrderRecord[] = (ordersRes.data ?? []).map(
+      (order) => ({
+        ...order,
+        order_items: itemsByOrder.get(order.id) ?? [],
+        payments: paymentsByOrder.get(order.id) ?? [],
+        kitchen_ticket: ticketByOrder.get(order.id) ?? null,
+      })
+    );
 
     return {
       restaurant: restaurantRes.data ?? null,
       categories: categoriesRes.data ?? [],
       products: productsRes.data ?? [],
       tables: tablesRes.data ?? [],
+      orders: mergedOrders,
     };
   }, []);
+
+  const applyData = useCallback(
+    (data: Awaited<ReturnType<typeof loadCatalog>>) => {
+      setRestaurant(data.restaurant);
+      setCategories(data.categories);
+      setProducts(data.products);
+      setTables(data.tables);
+      setOrders(data.orders);
+    },
+    []
+  );
 
   const fetchInitialData = useCallback(async () => {
     setLoading(true);
@@ -129,16 +214,26 @@ export function CashierWorkspace() {
 
     try {
       const data = await loadCatalog();
-      setRestaurant(data.restaurant);
-      setCategories(data.categories);
-      setProducts(data.products);
-      setTables(data.tables);
+      applyData(data);
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [loadCatalog]);
+  }, [applyData, loadCatalog]);
+
+  const scheduleSilentRefresh = useCallback(() => {
+    if (refetchTimerRef.current) {
+      clearTimeout(refetchTimerRef.current);
+    }
+    refetchTimerRef.current = setTimeout(() => {
+      void loadCatalog()
+        .then((data) => applyData(data))
+        .catch(() => {
+          // Biarkan data terakhir tetap tampil jika refresh latar gagal sesaat
+        });
+    }, 250);
+  }, [applyData, loadCatalog]);
 
   useEffect(() => {
     let active = true;
@@ -146,10 +241,7 @@ export function CashierWorkspace() {
     loadCatalog()
       .then((data) => {
         if (!active) return;
-        setRestaurant(data.restaurant);
-        setCategories(data.categories);
-        setProducts(data.products);
-        setTables(data.tables);
+        applyData(data);
         setError(null);
       })
       .catch((err: unknown) => {
@@ -163,7 +255,53 @@ export function CashierWorkspace() {
     return () => {
       active = false;
     };
-  }, [loadCatalog]);
+  }, [applyData, loadCatalog]);
+
+  // Realtime subscription: orders, kitchen_tickets, products, restaurant_tables
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    const channel = supabase
+      .channel("cashier-workspace-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders" },
+        () => scheduleSilentRefresh()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "kitchen_tickets" },
+        () => scheduleSilentRefresh()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "products" },
+        () => scheduleSilentRefresh()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "restaurant_tables" },
+        () => scheduleSilentRefresh()
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setIsLive(true);
+          scheduleSilentRefresh();
+        } else {
+          setIsLive(false);
+        }
+      });
+
+    const handleOnline = () => scheduleSilentRefresh();
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      if (refetchTimerRef.current) {
+        clearTimeout(refetchTimerRef.current);
+      }
+      void supabase.removeChannel(channel);
+    };
+  }, [scheduleSilentRefresh]);
 
   const drinkCategoryIds = useMemo(
     () =>
@@ -363,13 +501,10 @@ export function CashierWorkspace() {
         setSelectedTableId(null);
       }
 
-      // Segarkan data meja & produk dari database
+      // Segarkan data meja, produk & riwayat dari database
       try {
         const refreshed = await loadCatalog();
-        setRestaurant(refreshed.restaurant);
-        setCategories(refreshed.categories);
-        setProducts(refreshed.products);
-        setTables(refreshed.tables);
+        applyData(refreshed);
       } catch {
         // Data tetap valid; pengguna dapat menekan Muat Ulang bila jaringan terputus sesaat
       }
@@ -381,6 +516,7 @@ export function CashierWorkspace() {
       setSubmittingCheckout(false);
     }
   }, [
+    applyData,
     canProceedToCheckout,
     cartItems,
     discountPercent,
@@ -394,6 +530,90 @@ export function CashierWorkspace() {
     selectedTableId,
     submittingCheckout,
   ]);
+
+  const handleCompleteOrder = useCallback(
+    async (orderId: string) => {
+      setActionOrderId(orderId);
+      setActionError(null);
+      try {
+        const result = await completeOrderAction({ orderId });
+        if (!result.ok) {
+          setActionError(result.error);
+          return;
+        }
+        const refreshed = await loadCatalog();
+        applyData(refreshed);
+      } catch {
+        setActionError("Gagal menyelesaikan pesanan. Silakan coba lagi.");
+      } finally {
+        setActionOrderId(null);
+      }
+    },
+    [applyData, loadCatalog]
+  );
+
+  const handleCancelOrder = useCallback(
+    async (orderId: string) => {
+      setActionOrderId(orderId);
+      setActionError(null);
+      try {
+        const result = await cancelOrderAction({ orderId });
+        if (!result.ok) {
+          setActionError(result.error);
+          return;
+        }
+        const refreshed = await loadCatalog();
+        applyData(refreshed);
+      } catch {
+        setActionError("Gagal membatalkan pesanan. Silakan coba lagi.");
+      } finally {
+        setActionOrderId(null);
+      }
+    },
+    [applyData, loadCatalog]
+  );
+
+  const handleViewHistoryReceipt = useCallback(
+    (order: CashierOrderRecord) => {
+      const tableNumber = order.table_id
+        ? tables.find((t) => t.id === order.table_id)?.table_number ?? null
+        : null;
+      const paymentMethodVal: PaymentMethod =
+        order.payments[0]?.payment_method ?? "cash";
+
+      setLastReceipt({
+        restaurant,
+        order: {
+          order_id: order.id,
+          order_number: order.order_number,
+          order_type: order.order_type,
+          order_status: order.order_status,
+          payment_status: order.payment_status,
+          payment_method: paymentMethodVal,
+          table_id: order.table_id,
+          subtotal: Number(order.subtotal),
+          discount: Number(order.discount),
+          total: Number(order.total),
+          created_at: order.created_at,
+          is_duplicate: false,
+        },
+        orderType: order.order_type,
+        tableNumber,
+        paymentMethod: paymentMethodVal,
+        paymentStatus: order.payment_status,
+        orderNotes: order.notes,
+        items: order.order_items.map((item) => ({
+          lineId: item.id,
+          productName: item.product_name,
+          quantity: item.quantity,
+          unitPrice: Number(item.unit_price),
+          notes: item.notes,
+        })),
+      });
+      setReceiptOpen(true);
+    },
+    [restaurant, tables]
+  );
 
   if (loading) {
     return (
@@ -441,25 +661,71 @@ export function CashierWorkspace() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-semibold text-charcoal">
-            Kasir
-          </h1>
-          <p className="text-xs text-muted">
-            {products.length} menu ·{" "}
-            {tables.filter((t) => t.status === "available").length} meja
-            tersedia
-          </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <h1 className="font-display text-xl font-semibold text-charcoal">
+              Kasir
+            </h1>
+            <p className="text-xs text-muted">
+              {products.length} menu ·{" "}
+              {tables.filter((t) => t.status === "available").length} meja
+              tersedia
+            </p>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium ${
+              isLive
+                ? "border-success/30 bg-success/10 text-success"
+                : "border-border bg-surface text-muted"
+            }`}
+          >
+            {isLive ? (
+              <Wifi className="h-3 w-3" strokeWidth={2} />
+            ) : (
+              <WifiOff className="h-3 w-3" strokeWidth={2} />
+            )}
+            <span>{isLive ? "Live" : "Offline"}</span>
+          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void fetchInitialData()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-charcoal hover:border-forest-green/50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>Muat Ulang</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-border bg-warm-ivory p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("catalog")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === "catalog"
+                  ? "bg-deep-forest text-pure-white"
+                  : "text-muted hover:text-charcoal"
+              }`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Katalog</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("history")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === "history"
+                  ? "bg-deep-forest text-pure-white"
+                  : "text-muted hover:text-charcoal"
+              }`}
+            >
+              <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Riwayat ({orders.length})</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void fetchInitialData()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-charcoal hover:border-forest-green/50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Muat Ulang</span>
+          </button>
+        </div>
       </div>
 
       {lastOrder ? (
@@ -506,56 +772,68 @@ export function CashierWorkspace() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <ProductCatalog
-            categories={categories}
-            products={products}
-            selectedCategoryId={selectedCategoryId}
-            searchQuery={searchQuery}
-            onCategoryChange={setSelectedCategoryId}
-            onSearchChange={setSearchQuery}
-            onSelectProduct={handleAddToCart}
-          />
+      {activeTab === "history" ? (
+        <OrderHistoryPanel
+          orders={orders}
+          tables={tables}
+          actionOrderId={actionOrderId}
+          actionError={actionError}
+          onCompleteOrder={(id) => void handleCompleteOrder(id)}
+          onCancelOrder={(id) => void handleCancelOrder(id)}
+          onViewReceipt={handleViewHistoryReceipt}
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <ProductCatalog
+              categories={categories}
+              products={products}
+              selectedCategoryId={selectedCategoryId}
+              searchQuery={searchQuery}
+              onCategoryChange={setSelectedCategoryId}
+              onSearchChange={setSearchQuery}
+              onSelectProduct={handleAddToCart}
+            />
+          </div>
+
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-span-4">
+            <OrderTypeTablePicker
+              orderType={orderType}
+              tables={tables}
+              selectedTableId={selectedTableId}
+              onOrderTypeChange={setOrderType}
+              onSelectTable={setSelectedTableId}
+            />
+
+            <CartPanel
+              items={cartItems}
+              discountPercent={discountPercent}
+              orderNotes={orderNotes}
+              canProceedToCheckout={canProceedToCheckout}
+              checkoutHint={
+                orderType === "dine_in" && !selectedTable
+                  ? "Pilih meja yang tersedia terlebih dahulu untuk melanjutkan."
+                  : null
+              }
+              onUpdateQuantity={handleUpdateQuantity}
+              onRemoveItem={handleRemoveItem}
+              onUpdateItemNotes={handleUpdateItemNotes}
+              onUpdateItemIce={handleUpdateItemIce}
+              onSplitLine={handleSplitLine}
+              onDiscountChange={(discount) => {
+                setDiscountPercent(discount);
+                setIdempotencyKey("");
+              }}
+              onOrderNotesChange={(notes) => {
+                setOrderNotes(notes);
+                setIdempotencyKey("");
+              }}
+              onClearCart={handleClearCart}
+              onCheckoutClick={handleOpenCheckout}
+            />
+          </aside>
         </div>
-
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-span-4">
-          <OrderTypeTablePicker
-            orderType={orderType}
-            tables={tables}
-            selectedTableId={selectedTableId}
-            onOrderTypeChange={setOrderType}
-            onSelectTable={setSelectedTableId}
-          />
-
-          <CartPanel
-            items={cartItems}
-            discountPercent={discountPercent}
-            orderNotes={orderNotes}
-            canProceedToCheckout={canProceedToCheckout}
-            checkoutHint={
-              orderType === "dine_in" && !selectedTable
-                ? "Pilih meja yang tersedia terlebih dahulu untuk melanjutkan."
-                : null
-            }
-            onUpdateQuantity={handleUpdateQuantity}
-            onRemoveItem={handleRemoveItem}
-            onUpdateItemNotes={handleUpdateItemNotes}
-            onUpdateItemIce={handleUpdateItemIce}
-            onSplitLine={handleSplitLine}
-            onDiscountChange={(discount) => {
-              setDiscountPercent(discount);
-              setIdempotencyKey("");
-            }}
-            onOrderNotesChange={(notes) => {
-              setOrderNotes(notes);
-              setIdempotencyKey("");
-            }}
-            onClearCart={handleClearCart}
-            onCheckoutClick={handleOpenCheckout}
-          />
-        </aside>
-      </div>
+      )}
 
       <CheckoutModal
         open={checkoutOpen}

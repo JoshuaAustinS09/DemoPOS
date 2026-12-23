@@ -45,31 +45,3 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
-
-@media print {
-  body * {
-    visibility: hidden;
-  }
-
-  .printable-receipt,
-  .printable-receipt * {
-    visibility: visible;
-  }
-
-  .printable-receipt {
-    position: fixed;
-    inset: 0 auto auto 50%;
-    transform: translateX(-50%);
-    width: 80mm;
-    max-width: 100%;
-    background: #ffffff;
-    color: #000000;
-    border: none;
-    box-shadow: none;
-    padding: 12px;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-}

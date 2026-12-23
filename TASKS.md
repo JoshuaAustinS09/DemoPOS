@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `3.5` selesai (`ReceiptModal.tsx` + `@media print` di `globals.css` + auto-open struk & tombol `Lihat Struk` di `CashierWorkspace.tsx`). Plus fitur **pisah/varian item** berbasis `lineId` di keranjang (`Pisah 1` / `+ Varian`) sehingga minuman/makanan yang sama bisa berbeda opsi es/catatan. Menunggu uji di browser sebelum dicentang. Berikutnya: `3.6` (Riwayat & Status Live + Realtime).
+- **2026-12-23:** Fix Print Preview hang (cetak struk via hidden `iframe` ringan di `ReceiptModal.tsx` + hapus `@media print` global) dan selesai `3.6` (`OrderHistoryPanel.tsx`, tab `Katalog`/`Riwayat`, aksi `Selesaikan`/`Batalkan`, serta Realtime `orders`, `kitchen_tickets`, `products`, `restaurant_tables` + reconnect di `CashierWorkspace.tsx`). Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 4 — Dapur** (`4.1`).
