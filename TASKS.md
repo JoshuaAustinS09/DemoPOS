@@ -52,17 +52,17 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 2 — Backend (RPC & Server Actions)
 
 ### 2.1 RPC Pesanan & Pembayaran
-- [ ] `create_paid_order` (advisory lock shared, idempotency key, validasi ketersediaan produk & meja, hitung total + diskon 0/5/10% di DB, buat order/items/payment/ticket/log, tandai meja `occupied`)
-- [ ] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
+- [x] `create_paid_order` (advisory lock shared, idempotency key, validasi ketersediaan produk & meja, hitung total + diskon 0/5/10% di DB, buat order/items/payment/ticket/log, tandai meja `occupied`)
+- [x] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
 
 ### 2.2 RPC Status Dapur & Penutupan Order
-- [ ] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
-- [ ] `complete_order` (hanya dari `ready`, kosongkan meja, catat log)
-- [ ] `cancel_order` (hanya saat `pending`, payment jadi `refunded`, kosongkan meja, catat log)
+- [x] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
+- [x] `complete_order` (hanya dari `ready`, kosongkan meja, catat log)
+- [x] `cancel_order` (hanya saat `pending`, payment jadi `refunded`, kosongkan meja, catat log)
 
 ### 2.3 RPC Pengelolaan Produk & Activity Log
-- [ ] `upsert_product` (tambah/ubah produk, harga, kategori, ketersediaan, catat log)
-- [ ] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
+- [x] `upsert_product` (tambah/ubah produk, harga, kategori, ketersediaan, catat log)
+- [x] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
 
 ### 2.4 Lapisan Server Next.js
 - [ ] Validasi input di `src/server/` (termasuk batas panjang teks)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-22:** Tahap 1 (**Fondasi**) selesai semua (`1.1`–`1.6`). Migration & seed sudah dijalankan dan dicek di Supabase. Halaman `/`, switcher navigasi, dan shell route `/cashier`, `/kitchen`, `/owner` lolos `lint`, `tsc --noEmit`, dan `build`. Berikutnya: **Tahap 2 — Backend** (`2.1` RPC `create_paid_order`).
+- **2026-12-23:** `2.2` dan `2.3` selesai di Supabase. Draft `2.4` selesai (`supabase/migrations/20261223000004_rate_limit.sql`, `src/server/validation.ts`, `src/server/rate-limit.ts`, `src/server/actions.ts`, serta perbaikan `type` aliases di `src/types/database.ts` agar `supabase.rpc` 100% type-safe). Menunggu SQL rate limit dijalankan di Supabase sebelum dicentang. Berikutnya: **Tahap 3 — Kasir** (`3.1`).
