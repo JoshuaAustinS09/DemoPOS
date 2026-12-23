@@ -1,13 +1,29 @@
 "use client";
 
-import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Snowflake, Trash2 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import type { DiscountPreset, Product } from "@/types/database";
+
+export type DrinkIceOption = "ice" | "no_ice";
 
 export interface CartItem {
   product: Product;
   quantity: number;
   notes: string;
+  isDrink: boolean;
+  iceOption: DrinkIceOption | null;
+}
+
+export function formatCartItemNotes(item: CartItem): string | null {
+  const parts: string[] = [];
+  if (item.isDrink && item.iceOption) {
+    parts.push(item.iceOption === "ice" ? "Pakai es" : "Tanpa es");
+  }
+  const trimmed = item.notes.trim();
+  if (trimmed) {
+    parts.push(trimmed);
+  }
+  return parts.length > 0 ? parts.join(" · ").slice(0, 200) : null;
 }
 
 const DISCOUNT_OPTIONS: DiscountPreset[] = [0, 5, 10];
@@ -21,6 +37,7 @@ interface CartPanelProps {
   onUpdateQuantity: (productId: string, delta: number) => void;
   onRemoveItem: (productId: string) => void;
   onUpdateItemNotes: (productId: string, notes: string) => void;
+  onUpdateItemIce: (productId: string, iceOption: DrinkIceOption) => void;
   onDiscountChange: (discount: DiscountPreset) => void;
   onOrderNotesChange: (notes: string) => void;
   onClearCart: () => void;
@@ -36,6 +53,7 @@ export function CartPanel({
   onUpdateQuantity,
   onRemoveItem,
   onUpdateItemNotes,
+  onUpdateItemIce,
   onDiscountChange,
   onOrderNotesChange,
   onClearCart,
@@ -92,7 +110,7 @@ export function CartPanel({
         </div>
       ) : (
         <>
-          <ul className="flex max-h-[340px] flex-col gap-3 overflow-y-auto pr-1">
+          <ul className="flex max-h-[360px] flex-col gap-3 overflow-y-auto pr-1">
             {items.map((item) => {
               const unitPrice = Number(item.product.price);
               const lineSubtotal = unitPrice * item.quantity;
@@ -151,6 +169,38 @@ export function CartPanel({
                     </span>
                   </div>
 
+                  {item.isDrink ? (
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={item.iceOption === "ice"}
+                        onClick={() => onUpdateItemIce(item.product.id, "ice")}
+                        className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                          item.iceOption === "ice"
+                            ? "border-info bg-info/10 text-info"
+                            : "border-border bg-surface text-muted hover:text-charcoal"
+                        }`}
+                      >
+                        <Snowflake className="h-3 w-3" strokeWidth={1.75} />
+                        <span>Pakai Es</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={item.iceOption === "no_ice"}
+                        onClick={() =>
+                          onUpdateItemIce(item.product.id, "no_ice")
+                        }
+                        className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                          item.iceOption === "no_ice"
+                            ? "border-deep-forest bg-deep-forest text-pure-white"
+                            : "border-border bg-surface text-muted hover:text-charcoal"
+                        }`}
+                      >
+                        <span>Tanpa Es</span>
+                      </button>
+                    </div>
+                  ) : null}
+
                   <input
                     type="text"
                     value={item.notes}
@@ -158,7 +208,7 @@ export function CartPanel({
                     onChange={(e) =>
                       onUpdateItemNotes(item.product.id, e.target.value)
                     }
-                    placeholder="Catatan item (opsional, contoh: tidak pedas)"
+                    placeholder="Catatan item (opsional)"
                     aria-label={`Catatan untuk ${item.product.name}`}
                     className="mt-2 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-charcoal placeholder:text-muted focus:border-forest-green focus:outline-none"
                   />
@@ -181,7 +231,7 @@ export function CartPanel({
               value={orderNotes}
               maxLength={300}
               onChange={(e) => onOrderNotesChange(e.target.value)}
-              placeholder="Contoh: minta sendok tambahan"
+              placeholder="Catatan pesanan (opsional)"
               className="w-full rounded-lg border border-border bg-warm-ivory px-3 py-2 text-xs text-charcoal placeholder:text-muted focus:border-forest-green focus:bg-pure-white focus:outline-none"
             />
           </div>

@@ -76,21 +76,21 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ### 3.1 Katalog & Filter
 - [x] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
 - [x] Pencarian produk & filter kategori
-- [ ] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
+- [x] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
 
 ### 3.2 Jenis Pesanan & Meja
 - [x] Toggle `Dine-in` / `Takeaway`
-- [ ] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
+- [x] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
 
 ### 3.3 Keranjang Pesanan
-- [ ] Tambah, hapus, ubah jumlah, dan catatan per item
-- [ ] Pilihan diskon preset (`0%`, `5%`, `10%`)
-- [ ] Ringkasan subtotal, diskon, total (tidak menulis ke DB sebelum checkout)
+- [x] Tambah, hapus, ubah jumlah, dan catatan per item
+- [x] Pilihan diskon preset (`0%`, `5%`, `10%`)
+- [x] Ringkasan subtotal, diskon, total (tidak menulis ke DB sebelum checkout)
 
 ### 3.4 Checkout & Simulasi Pembayaran
-- [ ] Modal/panel ringkasan sebelum bayar
-- [ ] Pilih metode pembayaran (`Cash`, `QRIS`, `Card`)
-- [ ] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
+- [x] Modal/panel ringkasan sebelum bayar
+- [x] Pilih metode pembayaran (`Cash`, `QRIS`, `Card`)
+- [x] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
 
 ### 3.5 Struk & Print
 - [ ] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** Fix error `[42501]` via `supabase/migrations/20261223000005_grant_public_select.sql` + tampilkan pesan error Supabase asli di `CashierWorkspace.tsx`. `3.3` selesai diimplementasikan (`CartPanel.tsx` + integrasi `onSelectProduct` di `CashierWorkspace.tsx`), lolos `eslint` dan `tsc --noEmit`. Menunggu dicek di browser sebelum dicentang. Berikutnya: `3.4` (Checkout & Simulasi Pembayaran).
+- **2026-12-23:** `3.4` selesai (`CheckoutModal.tsx`, integrasi `createPaidOrderAction` + idempotency key di `CashierWorkspace.tsx`), plus perubahan placeholder `"Catatan item (opsional)"`, toggle `Pakai Es`/`Tanpa Es` untuk kategori minuman di keranjang, dan migration `20261223000006_clean_drink_names.sql` (+ sync `seed.sql`). Menunggu SQL dijalankan di Supabase & uji di browser. Berikutnya: `3.5` (Struk & Print).

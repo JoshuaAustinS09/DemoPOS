@@ -1,18 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, CheckCircle2, RefreshCw, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatRupiah } from "@/lib/format";
+import { createPaidOrderAction } from "@/server/actions";
 import type {
   Category,
+  CreatePaidOrderResult,
   DiscountPreset,
   OrderType,
+  PaymentMethod,
   Product,
   RestaurantTable,
 } from "@/types/database";
-import { CartPanel, type CartItem } from "./CartPanel";
+import {
+  CartPanel,
+  formatCartItemNotes,
+  type CartItem,
+  type DrinkIceOption,
+} from "./CartPanel";
+import { CheckoutModal } from "./CheckoutModal";
 import { OrderTypeTablePicker } from "./OrderTypeTablePicker";
 import { ProductCatalog } from "./ProductCatalog";
+
+const DRINK_CATEGORY_NAMES = new Set(["kopi", "minuman non-kopi"]);
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `ord-${crypto.randomUUID()}`;
+  }
+  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 function extractErrorMessage(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
@@ -47,6 +66,13 @@ export function CashierWorkspace() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [discountPercent, setDiscountPercent] = useState<DiscountPreset>(0);
   const [orderNotes, setOrderNotes] = useState("");
+
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [idempotencyKey, setIdempotencyKey] = useState<string>("");
+  const [submittingCheckout, setSubmittingCheckout] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [lastOrder, setLastOrder] = useState<CreatePaidOrderResult | null>(null);
 
   const loadCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -113,23 +139,52 @@ export function CashierWorkspace() {
     };
   }, [loadCatalog]);
 
+  const drinkCategoryIds = useMemo(
+    () =>
+      new Set(
+        categories
+          .filter((c) => DRINK_CATEGORY_NAMES.has(c.name.trim().toLowerCase()))
+          .map((c) => c.id)
+      ),
+    [categories]
+  );
+
   const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null;
 
-  const handleAddToCart = useCallback((product: Product) => {
-    if (!product.is_available) return;
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        if (existing.quantity >= 100) return prev;
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, product, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { product, quantity: 1, notes: "" }];
-    });
-  }, []);
+  const canProceedToCheckout =
+    cartItems.length > 0 &&
+    (orderType === "takeaway" || selectedTable !== null);
+
+  const handleAddToCart = useCallback(
+    (product: Product) => {
+      if (!product.is_available) return;
+      const isDrink = drinkCategoryIds.has(product.category_id);
+
+      setCartItems((prev) => {
+        const existing = prev.find((item) => item.product.id === product.id);
+        if (existing) {
+          if (existing.quantity >= 100) return prev;
+          return prev.map((item) =>
+            item.product.id === product.id
+              ? { ...item, product, isDrink, quantity: item.quantity + 1 }
+              : item
+          );
+        }
+        return [
+          ...prev,
+          {
+            product,
+            quantity: 1,
+            notes: "",
+            isDrink,
+            iceOption: isDrink ? "ice" : null,
+          },
+        ];
+      });
+      setIdempotencyKey("");
+    },
+    [drinkCategoryIds]
+  );
 
   const handleUpdateQuantity = useCallback(
     (productId: string, delta: number) => {
@@ -143,12 +198,14 @@ export function CashierWorkspace() {
           })
           .filter((item) => item.quantity > 0)
       );
+      setIdempotencyKey("");
     },
     []
   );
 
   const handleRemoveItem = useCallback((productId: string) => {
     setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+    setIdempotencyKey("");
   }, []);
 
   const handleUpdateItemNotes = useCallback(
@@ -160,6 +217,19 @@ export function CashierWorkspace() {
             : item
         )
       );
+      setIdempotencyKey("");
+    },
+    []
+  );
+
+  const handleUpdateItemIce = useCallback(
+    (productId: string, iceOption: DrinkIceOption) => {
+      setCartItems((prev) =>
+        prev.map((item) =>
+          item.product.id === productId ? { ...item, iceOption } : item
+        )
+      );
+      setIdempotencyKey("");
     },
     []
   );
@@ -168,7 +238,87 @@ export function CashierWorkspace() {
     setCartItems([]);
     setDiscountPercent(0);
     setOrderNotes("");
+    setIdempotencyKey("");
   }, []);
+
+  const handleOpenCheckout = useCallback(() => {
+    if (!canProceedToCheckout) return;
+    setCheckoutError(null);
+    if (!idempotencyKey) {
+      setIdempotencyKey(createIdempotencyKey());
+    }
+    setCheckoutOpen(true);
+  }, [canProceedToCheckout, idempotencyKey]);
+
+  const handleConfirmCheckout = useCallback(async () => {
+    if (submittingCheckout || !canProceedToCheckout) return;
+
+    const key = idempotencyKey || createIdempotencyKey();
+    if (!idempotencyKey) {
+      setIdempotencyKey(key);
+    }
+
+    setSubmittingCheckout(true);
+    setCheckoutError(null);
+
+    try {
+      const result = await createPaidOrderAction({
+        orderType,
+        tableId: orderType === "dine_in" ? selectedTableId : null,
+        paymentMethod,
+        discountPercent,
+        idempotencyKey: key,
+        notes: orderNotes.trim() || null,
+        items: cartItems.map((item) => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+          notes: formatCartItemNotes(item),
+        })),
+      });
+
+      if (!result.ok) {
+        setCheckoutError(result.error);
+        return;
+      }
+
+      setLastOrder(result.data);
+      setCheckoutOpen(false);
+      setCartItems([]);
+      setDiscountPercent(0);
+      setOrderNotes("");
+      setIdempotencyKey("");
+      if (orderType === "dine_in") {
+        setSelectedTableId(null);
+      }
+
+      // Segarkan data meja & produk dari database
+      try {
+        const refreshed = await loadCatalog();
+        setCategories(refreshed.categories);
+        setProducts(refreshed.products);
+        setTables(refreshed.tables);
+      } catch {
+        // Data tetap valid; pengguna dapat menekan Muat Ulang bila jaringan terputus sesaat
+      }
+    } catch {
+      setCheckoutError(
+        "Gagal menghubungi server. Coba konfirmasi ulang — pesanan ganda otomatis dicegah."
+      );
+    } finally {
+      setSubmittingCheckout(false);
+    }
+  }, [
+    canProceedToCheckout,
+    cartItems,
+    discountPercent,
+    idempotencyKey,
+    loadCatalog,
+    orderNotes,
+    orderType,
+    paymentMethod,
+    selectedTableId,
+    submittingCheckout,
+  ]);
 
   if (loading) {
     return (
@@ -237,6 +387,38 @@ export function CashierWorkspace() {
         </button>
       </div>
 
+      {lastOrder ? (
+        <div
+          role="status"
+          className="flex items-start justify-between gap-3 rounded-xl border border-success/30 bg-surface px-4 py-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2
+              className="mt-0.5 h-5 w-5 shrink-0 text-success"
+              strokeWidth={1.75}
+            />
+            <div>
+              <p className="font-display text-sm font-semibold text-charcoal">
+                Pembayaran berhasil — {lastOrder.order_number}
+              </p>
+              <p className="text-xs text-muted">
+                Total {formatRupiah(Number(lastOrder.total))} ·{" "}
+                {lastOrder.payment_method.toUpperCase()} · Pesanan telah dikirim
+                ke dapur.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLastOrder(null)}
+            aria-label="Tutup notifikasi pesanan"
+            className="rounded-md p-1 text-muted hover:bg-warm-ivory hover:text-charcoal"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <ProductCatalog
@@ -263,21 +445,46 @@ export function CashierWorkspace() {
             items={cartItems}
             discountPercent={discountPercent}
             orderNotes={orderNotes}
-            canProceedToCheckout={false}
+            canProceedToCheckout={canProceedToCheckout}
             checkoutHint={
               orderType === "dine_in" && !selectedTable
-                ? "Pilih meja terlebih dahulu. Checkout pembayaran diaktifkan pada tahap 3.4."
-                : "Checkout pembayaran akan diaktifkan pada tahap 3.4."
+                ? "Pilih meja yang tersedia terlebih dahulu untuk melanjutkan."
+                : null
             }
             onUpdateQuantity={handleUpdateQuantity}
             onRemoveItem={handleRemoveItem}
             onUpdateItemNotes={handleUpdateItemNotes}
-            onDiscountChange={setDiscountPercent}
-            onOrderNotesChange={setOrderNotes}
+            onUpdateItemIce={handleUpdateItemIce}
+            onDiscountChange={(discount) => {
+              setDiscountPercent(discount);
+              setIdempotencyKey("");
+            }}
+            onOrderNotesChange={(notes) => {
+              setOrderNotes(notes);
+              setIdempotencyKey("");
+            }}
             onClearCart={handleClearCart}
+            onCheckoutClick={handleOpenCheckout}
           />
         </aside>
       </div>
+
+      <CheckoutModal
+        open={checkoutOpen}
+        items={cartItems}
+        orderType={orderType}
+        selectedTable={selectedTable}
+        discountPercent={discountPercent}
+        orderNotes={orderNotes}
+        paymentMethod={paymentMethod}
+        submitting={submittingCheckout}
+        error={checkoutError}
+        onPaymentMethodChange={setPaymentMethod}
+        onClose={() => {
+          if (!submittingCheckout) setCheckoutOpen(false);
+        }}
+        onConfirm={() => void handleConfirmCheckout()}
+      />
     </div>
   );
 }
