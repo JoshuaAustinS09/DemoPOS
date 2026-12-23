@@ -65,9 +65,9 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
 
 ### 2.4 Lapisan Server Next.js
-- [ ] Validasi input di `src/server/` (termasuk batas panjang teks)
-- [ ] Rate limit berbasis database/store eksternal (bukan memori server)
-- [ ] Server Actions / Route Handlers memanggil RPC via service role
+- [x] Validasi input di `src/server/` (termasuk batas panjang teks)
+- [x] Rate limit berbasis database/store eksternal (bukan memori server)
+- [x] Server Actions / Route Handlers memanggil RPC via service role
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `2.2` dan `2.3` selesai di Supabase. Draft `2.4` selesai (`supabase/migrations/20261223000004_rate_limit.sql`, `src/server/validation.ts`, `src/server/rate-limit.ts`, `src/server/actions.ts`, serta perbaikan `type` aliases di `src/types/database.ts` agar `supabase.rpc` 100% type-safe). Menunggu SQL rate limit dijalankan di Supabase sebelum dicentang. Berikutnya: **Tahap 3 — Kasir** (`3.1`).
+- **2026-12-23:** `3.1` & `3.2` selesai diimplementasikan (`src/lib/format.ts`, `ProductCatalog.tsx`, `OrderTypeTablePicker.tsx`, `CashierWorkspace.tsx`, `src/app/cashier/page.tsx`) dan lolos `eslint`, `tsc --noEmit`, dan `npm run build`. Belum dicentang sampai dicek di browser. Berikutnya: `3.3` (Keranjang Pesanan).
