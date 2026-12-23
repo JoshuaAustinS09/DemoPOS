@@ -22,11 +22,15 @@ export async function enforceRateLimit(
   });
 
   if (error) {
-    console.error("[rate-limit] RPC error:", error.message);
+    console.error("[rate-limit] RPC error:", error.code, error.message);
+    const detail =
+      process.env.NODE_ENV !== "production" && error.message
+        ? ` (${error.message}${error.code ? ` [${error.code}]` : ""})`
+        : "";
     // Fail-safe: jangan diamkan error database, tetapi beri pesan jelas
     return {
       allowed: false,
-      error: "Sistem sedang sibuk memvalidasi permintaan. Coba lagi sebentar.",
+      error: `Sistem sedang sibuk memvalidasi permintaan. Coba lagi sebentar.${detail}`,
     };
   }
 

@@ -129,7 +129,7 @@ export function CheckoutModal({
 
                 return (
                   <li
-                    key={item.product.id}
+                    key={item.lineId}
                     className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm"
                   >
                     <div className="min-w-0 flex-1">

@@ -1,12 +1,20 @@
 "use client";
 
-import { Minus, Plus, ShoppingCart, Snowflake, Trash2 } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  ShoppingCart,
+  Snowflake,
+  Split,
+  Trash2,
+} from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import type { DiscountPreset, Product } from "@/types/database";
 
 export type DrinkIceOption = "ice" | "no_ice";
 
 export interface CartItem {
+  lineId: string;
   product: Product;
   quantity: number;
   notes: string;
@@ -34,10 +42,11 @@ interface CartPanelProps {
   orderNotes: string;
   canProceedToCheckout: boolean;
   checkoutHint?: string | null;
-  onUpdateQuantity: (productId: string, delta: number) => void;
-  onRemoveItem: (productId: string) => void;
-  onUpdateItemNotes: (productId: string, notes: string) => void;
-  onUpdateItemIce: (productId: string, iceOption: DrinkIceOption) => void;
+  onUpdateQuantity: (lineId: string, delta: number) => void;
+  onRemoveItem: (lineId: string) => void;
+  onUpdateItemNotes: (lineId: string, notes: string) => void;
+  onUpdateItemIce: (lineId: string, iceOption: DrinkIceOption) => void;
+  onSplitLine: (lineId: string) => void;
   onDiscountChange: (discount: DiscountPreset) => void;
   onOrderNotesChange: (notes: string) => void;
   onClearCart: () => void;
@@ -54,6 +63,7 @@ export function CartPanel({
   onRemoveItem,
   onUpdateItemNotes,
   onUpdateItemIce,
+  onSplitLine,
   onDiscountChange,
   onOrderNotesChange,
   onClearCart,
@@ -110,14 +120,14 @@ export function CartPanel({
         </div>
       ) : (
         <>
-          <ul className="flex max-h-[360px] flex-col gap-3 overflow-y-auto pr-1">
+          <ul className="flex max-h-[380px] flex-col gap-3 overflow-y-auto pr-1">
             {items.map((item) => {
               const unitPrice = Number(item.product.price);
               const lineSubtotal = unitPrice * item.quantity;
 
               return (
                 <li
-                  key={item.product.id}
+                  key={item.lineId}
                   className="rounded-lg border border-border bg-warm-ivory/60 p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -130,21 +140,37 @@ export function CartPanel({
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onRemoveItem(item.product.id)}
-                      aria-label={`Hapus ${item.product.name}`}
-                      className="rounded-md p-1 text-muted transition-colors hover:bg-danger/10 hover:text-danger"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onSplitLine(item.lineId)}
+                        title={
+                          item.quantity > 1
+                            ? "Pisahkan 1 item ke baris baru untuk varian berbeda"
+                            : "Tambah baris varian baru untuk menu ini"
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-1.5 py-1 text-[10px] font-medium text-muted transition-colors hover:border-forest-green/50 hover:text-forest-green"
+                      >
+                        <Split className="h-3 w-3" strokeWidth={1.75} />
+                        <span>{item.quantity > 1 ? "Pisah 1" : "+ Varian"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.lineId)}
+                        aria-label={`Hapus ${item.product.name}`}
+                        className="rounded-md p-1 text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <div className="inline-flex items-center rounded-lg border border-border bg-surface">
                       <button
                         type="button"
-                        onClick={() => onUpdateQuantity(item.product.id, -1)}
+                        onClick={() => onUpdateQuantity(item.lineId, -1)}
                         aria-label={`Kurangi jumlah ${item.product.name}`}
                         className="flex h-7 w-7 items-center justify-center text-charcoal transition-colors hover:bg-warm-ivory"
                       >
@@ -156,7 +182,7 @@ export function CartPanel({
                       <button
                         type="button"
                         disabled={item.quantity >= 100}
-                        onClick={() => onUpdateQuantity(item.product.id, 1)}
+                        onClick={() => onUpdateQuantity(item.lineId, 1)}
                         aria-label={`Tambah jumlah ${item.product.name}`}
                         className="flex h-7 w-7 items-center justify-center text-charcoal transition-colors hover:bg-warm-ivory disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -174,7 +200,7 @@ export function CartPanel({
                       <button
                         type="button"
                         aria-pressed={item.iceOption === "ice"}
-                        onClick={() => onUpdateItemIce(item.product.id, "ice")}
+                        onClick={() => onUpdateItemIce(item.lineId, "ice")}
                         className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                           item.iceOption === "ice"
                             ? "border-info bg-info/10 text-info"
@@ -187,9 +213,7 @@ export function CartPanel({
                       <button
                         type="button"
                         aria-pressed={item.iceOption === "no_ice"}
-                        onClick={() =>
-                          onUpdateItemIce(item.product.id, "no_ice")
-                        }
+                        onClick={() => onUpdateItemIce(item.lineId, "no_ice")}
                         className={`inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                           item.iceOption === "no_ice"
                             ? "border-deep-forest bg-deep-forest text-pure-white"
@@ -206,7 +230,7 @@ export function CartPanel({
                     value={item.notes}
                     maxLength={200}
                     onChange={(e) =>
-                      onUpdateItemNotes(item.product.id, e.target.value)
+                      onUpdateItemNotes(item.lineId, e.target.value)
                     }
                     placeholder="Catatan item (opsional)"
                     aria-label={`Catatan untuk ${item.product.name}`}

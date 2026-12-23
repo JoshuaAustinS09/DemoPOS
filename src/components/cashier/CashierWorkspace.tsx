@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, RefreshCw, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Printer, RefreshCw, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
 import { createPaidOrderAction } from "@/server/actions";
@@ -12,6 +12,7 @@ import type {
   OrderType,
   PaymentMethod,
   Product,
+  Restaurant,
   RestaurantTable,
 } from "@/types/database";
 import {
@@ -23,8 +24,16 @@ import {
 import { CheckoutModal } from "./CheckoutModal";
 import { OrderTypeTablePicker } from "./OrderTypeTablePicker";
 import { ProductCatalog } from "./ProductCatalog";
+import { ReceiptModal, type ReceiptData } from "./ReceiptModal";
 
 const DRINK_CATEGORY_NAMES = new Set(["kopi", "minuman non-kopi"]);
+
+function createLineId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `line-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function createIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -52,6 +61,7 @@ function extractErrorMessage(err: unknown): string {
 }
 
 export function CashierWorkspace() {
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
@@ -73,26 +83,40 @@ export function CashierWorkspace() {
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [lastOrder, setLastOrder] = useState<CreatePaidOrderResult | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<ReceiptData | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
-    const [categoriesRes, productsRes, tablesRes] = await Promise.all([
-      supabase
-        .from("categories")
-        .select("*")
-        .order("display_order", { ascending: true }),
-      supabase.from("products").select("*").order("name", { ascending: true }),
-      supabase
-        .from("restaurant_tables")
-        .select("*")
-        .order("table_number", { ascending: true }),
-    ]);
+    const [restaurantRes, categoriesRes, productsRes, tablesRes] =
+      await Promise.all([
+        supabase
+          .from("restaurants")
+          .select("*")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from("categories")
+          .select("*")
+          .order("display_order", { ascending: true }),
+        supabase
+          .from("products")
+          .select("*")
+          .order("name", { ascending: true }),
+        supabase
+          .from("restaurant_tables")
+          .select("*")
+          .order("table_number", { ascending: true }),
+      ]);
 
+    if (restaurantRes.error) throw restaurantRes.error;
     if (categoriesRes.error) throw categoriesRes.error;
     if (productsRes.error) throw productsRes.error;
     if (tablesRes.error) throw tablesRes.error;
 
     return {
+      restaurant: restaurantRes.data ?? null,
       categories: categoriesRes.data ?? [],
       products: productsRes.data ?? [],
       tables: tablesRes.data ?? [],
@@ -105,6 +129,7 @@ export function CashierWorkspace() {
 
     try {
       const data = await loadCatalog();
+      setRestaurant(data.restaurant);
       setCategories(data.categories);
       setProducts(data.products);
       setTables(data.tables);
@@ -121,6 +146,7 @@ export function CashierWorkspace() {
     loadCatalog()
       .then((data) => {
         if (!active) return;
+        setRestaurant(data.restaurant);
         setCategories(data.categories);
         setProducts(data.products);
         setTables(data.tables);
@@ -161,11 +187,18 @@ export function CashierWorkspace() {
       const isDrink = drinkCategoryIds.has(product.category_id);
 
       setCartItems((prev) => {
-        const existing = prev.find((item) => item.product.id === product.id);
-        if (existing) {
+        // Gabungkan ke baris pertama yang masih default (catatan kosong & opsi es default)
+        const existingIndex = prev.findIndex(
+          (item) =>
+            item.product.id === product.id &&
+            item.notes === "" &&
+            (!isDrink || item.iceOption === "ice")
+        );
+        if (existingIndex >= 0) {
+          const existing = prev[existingIndex];
           if (existing.quantity >= 100) return prev;
-          return prev.map((item) =>
-            item.product.id === product.id
+          return prev.map((item, idx) =>
+            idx === existingIndex
               ? { ...item, product, isDrink, quantity: item.quantity + 1 }
               : item
           );
@@ -173,6 +206,7 @@ export function CashierWorkspace() {
         return [
           ...prev,
           {
+            lineId: createLineId(),
             product,
             quantity: 1,
             notes: "",
@@ -186,35 +220,39 @@ export function CashierWorkspace() {
     [drinkCategoryIds]
   );
 
-  const handleUpdateQuantity = useCallback(
-    (productId: string, delta: number) => {
-      setCartItems((prev) =>
-        prev
-          .map((item) => {
-            if (item.product.id !== productId) return item;
-            const nextQty = item.quantity + delta;
-            if (nextQty > 100) return item;
-            return { ...item, quantity: nextQty };
-          })
-          .filter((item) => item.quantity > 0)
-      );
-      setIdempotencyKey("");
-    },
-    []
-  );
-
-  const handleRemoveItem = useCallback((productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleUpdateQuantity = useCallback((lineId: string, delta: number) => {
+    setCartItems((prev) =>
+      prev
+        .map((item) => {
+          if (item.lineId !== lineId) return item;
+          const nextQty = item.quantity + delta;
+          if (nextQty > 100) return item;
+          return { ...item, quantity: nextQty };
+        })
+        .filter((item) => item.quantity > 0)
+    );
     setIdempotencyKey("");
   }, []);
 
-  const handleUpdateItemNotes = useCallback(
-    (productId: string, notes: string) => {
+  const handleRemoveItem = useCallback((lineId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.lineId !== lineId));
+    setIdempotencyKey("");
+  }, []);
+
+  const handleUpdateItemNotes = useCallback((lineId: string, notes: string) => {
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.lineId === lineId ? { ...item, notes: notes.slice(0, 200) } : item
+      )
+    );
+    setIdempotencyKey("");
+  }, []);
+
+  const handleUpdateItemIce = useCallback(
+    (lineId: string, iceOption: DrinkIceOption) => {
       setCartItems((prev) =>
         prev.map((item) =>
-          item.product.id === productId
-            ? { ...item, notes: notes.slice(0, 200) }
-            : item
+          item.lineId === lineId ? { ...item, iceOption } : item
         )
       );
       setIdempotencyKey("");
@@ -222,17 +260,32 @@ export function CashierWorkspace() {
     []
   );
 
-  const handleUpdateItemIce = useCallback(
-    (productId: string, iceOption: DrinkIceOption) => {
-      setCartItems((prev) =>
-        prev.map((item) =>
-          item.product.id === productId ? { ...item, iceOption } : item
-        )
-      );
-      setIdempotencyKey("");
-    },
-    []
-  );
+  const handleSplitLine = useCallback((lineId: string) => {
+    setCartItems((prev) => {
+      const idx = prev.findIndex((item) => item.lineId === lineId);
+      if (idx === -1) return prev;
+      const target = prev[idx];
+      const newLine: CartItem = {
+        lineId: createLineId(),
+        product: target.product,
+        quantity: 1,
+        notes: "",
+        isDrink: target.isDrink,
+        iceOption: target.isDrink
+          ? target.iceOption === "ice"
+            ? "no_ice"
+            : "ice"
+          : null,
+      };
+      const updated = [...prev];
+      if (target.quantity > 1) {
+        updated[idx] = { ...target, quantity: target.quantity - 1 };
+      }
+      updated.splice(idx + 1, 0, newLine);
+      return updated;
+    });
+    setIdempotencyKey("");
+  }, []);
 
   const handleClearCart = useCallback(() => {
     setCartItems([]);
@@ -281,7 +334,26 @@ export function CashierWorkspace() {
         return;
       }
 
+      const receiptSnapshot: ReceiptData = {
+        restaurant,
+        order: result.data,
+        orderType,
+        tableNumber:
+          orderType === "dine_in" ? selectedTable?.table_number ?? null : null,
+        paymentMethod,
+        orderNotes: orderNotes.trim() || null,
+        items: cartItems.map((item) => ({
+          lineId: item.lineId,
+          productName: item.product.name,
+          quantity: item.quantity,
+          unitPrice: Number(item.product.price),
+          notes: formatCartItemNotes(item),
+        })),
+      };
+
       setLastOrder(result.data);
+      setLastReceipt(receiptSnapshot);
+      setReceiptOpen(true);
       setCheckoutOpen(false);
       setCartItems([]);
       setDiscountPercent(0);
@@ -294,6 +366,7 @@ export function CashierWorkspace() {
       // Segarkan data meja & produk dari database
       try {
         const refreshed = await loadCatalog();
+        setRestaurant(refreshed.restaurant);
         setCategories(refreshed.categories);
         setProducts(refreshed.products);
         setTables(refreshed.tables);
@@ -316,6 +389,8 @@ export function CashierWorkspace() {
     orderNotes,
     orderType,
     paymentMethod,
+    restaurant,
+    selectedTable,
     selectedTableId,
     submittingCheckout,
   ]);
@@ -390,7 +465,7 @@ export function CashierWorkspace() {
       {lastOrder ? (
         <div
           role="status"
-          className="flex items-start justify-between gap-3 rounded-xl border border-success/30 bg-surface px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-surface px-4 py-3"
         >
           <div className="flex items-start gap-2.5">
             <CheckCircle2
@@ -408,14 +483,26 @@ export function CashierWorkspace() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setLastOrder(null)}
-            aria-label="Tutup notifikasi pesanan"
-            className="rounded-md p-1 text-muted hover:bg-warm-ivory hover:text-charcoal"
-          >
-            <X className="h-4 w-4" strokeWidth={1.75} />
-          </button>
+          <div className="flex items-center gap-2">
+            {lastReceipt ? (
+              <button
+                type="button"
+                onClick={() => setReceiptOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-charcoal hover:border-forest-green/50"
+              >
+                <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Lihat Struk</span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setLastOrder(null)}
+              aria-label="Tutup notifikasi pesanan"
+              className="rounded-md p-1 text-muted hover:bg-warm-ivory hover:text-charcoal"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -455,6 +542,7 @@ export function CashierWorkspace() {
             onRemoveItem={handleRemoveItem}
             onUpdateItemNotes={handleUpdateItemNotes}
             onUpdateItemIce={handleUpdateItemIce}
+            onSplitLine={handleSplitLine}
             onDiscountChange={(discount) => {
               setDiscountPercent(discount);
               setIdempotencyKey("");
@@ -484,6 +572,11 @@ export function CashierWorkspace() {
           if (!submittingCheckout) setCheckoutOpen(false);
         }}
         onConfirm={() => void handleConfirmCheckout()}
+      />
+
+      <ReceiptModal
+        receipt={receiptOpen ? lastReceipt : null}
+        onClose={() => setReceiptOpen(false)}
       />
     </div>
   );

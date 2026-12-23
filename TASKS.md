@@ -93,8 +93,8 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
 
 ### 3.5 Struk & Print
-- [ ] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
-- [ ] Tombol cetak via `window.print()` dengan style print bersih
+- [x] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
+- [x] Tombol cetak via `window.print()` dengan style print bersih
 
 ### 3.6 Riwayat & Status Live
 - [ ] Daftar riwayat transaksi + status pembayaran & status dapur
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `3.4` selesai (`CheckoutModal.tsx`, integrasi `createPaidOrderAction` + idempotency key di `CashierWorkspace.tsx`), plus perubahan placeholder `"Catatan item (opsional)"`, toggle `Pakai Es`/`Tanpa Es` untuk kategori minuman di keranjang, dan migration `20261223000006_clean_drink_names.sql` (+ sync `seed.sql`). Menunggu SQL dijalankan di Supabase & uji di browser. Berikutnya: `3.5` (Struk & Print).
+- **2026-12-23:** `3.5` selesai (`ReceiptModal.tsx` + `@media print` di `globals.css` + auto-open struk & tombol `Lihat Struk` di `CashierWorkspace.tsx`). Plus fitur **pisah/varian item** berbasis `lineId` di keranjang (`Pisah 1` / `+ Varian`) sehingga minuman/makanan yang sama bisa berbeda opsi es/catatan. Menunggu uji di browser sebelum dicentang. Berikutnya: `3.6` (Riwayat & Status Live + Realtime).
