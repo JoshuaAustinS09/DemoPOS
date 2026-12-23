@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `2.1` selesai & diuji di Supabase. Draft `2.2` selesai (`supabase/migrations/20261223000002_order_status_rpcs.sql` + tipe RPC di `src/types/database.ts`), lolos `tsc --noEmit`. Menunggu dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: `2.3` (`upsert_product`).
+- **2026-12-23:** Draft `2.3` selesai (`supabase/migrations/20261223000003_upsert_product_rpc.sql` + tipe RPC di `src/types/database.ts`). Menunggu dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: `2.4` (Lapisan Server Next.js: validasi, rate limit, Server Actions).

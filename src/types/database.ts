@@ -218,6 +218,18 @@ export interface Database {
         };
         Returns: CancelOrderResult;
       };
+      upsert_product: {
+        Args: {
+          p_product_id: string | null;
+          p_category_id: string;
+          p_name: string;
+          p_description: string | null;
+          p_price: number;
+          p_image_url: string | null;
+          p_is_available: boolean;
+        };
+        Returns: Product;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
