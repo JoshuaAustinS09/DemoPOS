@@ -52,8 +52,8 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 2 — Backend (RPC & Server Actions)
 
 ### 2.1 RPC Pesanan & Pembayaran
-- [ ] `create_paid_order` (advisory lock shared, idempotency key, validasi ketersediaan produk & meja, hitung total + diskon 0/5/10% di DB, buat order/items/payment/ticket/log, tandai meja `occupied`)
-- [ ] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
+- [x] `create_paid_order` (advisory lock shared, idempotency key, validasi ketersediaan produk & meja, hitung total + diskon 0/5/10% di DB, buat order/items/payment/ticket/log, tandai meja `occupied`)
+- [x] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
 
 ### 2.2 RPC Status Dapur & Penutupan Order
 - [ ] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** Draft `2.1` selesai (`supabase/migrations/20261223000001_create_paid_order_rpc.sql` + tipe RPC di `src/types/database.ts`), lolos `eslint` dan `tsc --noEmit`. Menunggu dijalankan & diuji di Supabase SQL Editor sebelum dicentang. Berikutnya: `2.2` (`update_kitchen_status`, `complete_order`, `cancel_order`).
+- **2026-12-23:** `2.1` selesai & diuji di Supabase. Draft `2.2` selesai (`supabase/migrations/20261223000002_order_status_rpcs.sql` + tipe RPC di `src/types/database.ts`), lolos `tsc --noEmit`. Menunggu dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: `2.3` (`upsert_product`).

@@ -144,6 +144,32 @@ export interface CreatePaidOrderResult {
   is_duplicate: boolean;
 }
 
+export interface UpdateKitchenStatusResult {
+  ticket_id: string;
+  order_id: string;
+  order_number: string;
+  ticket_status: "preparing" | "ready";
+  order_status: "preparing" | "ready";
+  updated_at: string;
+}
+
+export interface CompleteOrderResult {
+  order_id: string;
+  order_number: string;
+  order_status: "completed";
+  table_id: string | null;
+  completed_at: string;
+}
+
+export interface CancelOrderResult {
+  order_id: string;
+  order_number: string;
+  order_status: "cancelled";
+  payment_status: "refunded";
+  ticket_status: "cancelled";
+  table_id: string | null;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -171,6 +197,26 @@ export interface Database {
           p_notes?: string | null;
         };
         Returns: CreatePaidOrderResult;
+      };
+      update_kitchen_status: {
+        Args: {
+          p_ticket_id: string;
+          p_new_status: "preparing" | "ready";
+        };
+        Returns: UpdateKitchenStatusResult;
+      };
+      complete_order: {
+        Args: {
+          p_order_id: string;
+        };
+        Returns: CompleteOrderResult;
+      };
+      cancel_order: {
+        Args: {
+          p_order_id: string;
+          p_reason?: string | null;
+        };
+        Returns: CancelOrderResult;
       };
     };
     Enums: Record<string, never>;
