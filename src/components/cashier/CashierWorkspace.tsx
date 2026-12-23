@@ -1,16 +1,36 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, RefreshCw, ShoppingCart } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
   Category,
+  DiscountPreset,
   OrderType,
   Product,
   RestaurantTable,
 } from "@/types/database";
+import { CartPanel, type CartItem } from "./CartPanel";
 import { OrderTypeTablePicker } from "./OrderTypeTablePicker";
 import { ProductCatalog } from "./ProductCatalog";
+
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof (err as { message: unknown }).message === "string"
+  ) {
+    const msg = (err as { message: string }).message;
+    const code =
+      "code" in err && typeof (err as { code: unknown }).code === "string"
+        ? ` [${(err as { code: string }).code}]`
+        : "";
+    return `${msg}${code}`;
+  }
+  return "Gagal memuat data katalog dan meja dari database.";
+}
 
 export function CashierWorkspace() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -24,6 +44,9 @@ export function CashierWorkspace() {
   const [searchQuery, setSearchQuery] = useState("");
   const [orderType, setOrderType] = useState<OrderType>("dine_in");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [discountPercent, setDiscountPercent] = useState<DiscountPreset>(0);
+  const [orderNotes, setOrderNotes] = useState("");
 
   const loadCatalog = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -60,11 +83,7 @@ export function CashierWorkspace() {
       setProducts(data.products);
       setTables(data.tables);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat data katalog dan meja dari database.";
-      setError(message);
+      setError(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -83,11 +102,7 @@ export function CashierWorkspace() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Gagal memuat data katalog dan meja dari database.";
-        setError(message);
+        setError(extractErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -99,6 +114,61 @@ export function CashierWorkspace() {
   }, [loadCatalog]);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) ?? null;
+
+  const handleAddToCart = useCallback((product: Product) => {
+    if (!product.is_available) return;
+    setCartItems((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        if (existing.quantity >= 100) return prev;
+        return prev.map((item) =>
+          item.product.id === product.id
+            ? { ...item, product, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [...prev, { product, quantity: 1, notes: "" }];
+    });
+  }, []);
+
+  const handleUpdateQuantity = useCallback(
+    (productId: string, delta: number) => {
+      setCartItems((prev) =>
+        prev
+          .map((item) => {
+            if (item.product.id !== productId) return item;
+            const nextQty = item.quantity + delta;
+            if (nextQty > 100) return item;
+            return { ...item, quantity: nextQty };
+          })
+          .filter((item) => item.quantity > 0)
+      );
+    },
+    []
+  );
+
+  const handleRemoveItem = useCallback((productId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+  }, []);
+
+  const handleUpdateItemNotes = useCallback(
+    (productId: string, notes: string) => {
+      setCartItems((prev) =>
+        prev.map((item) =>
+          item.product.id === productId
+            ? { ...item, notes: notes.slice(0, 200) }
+            : item
+        )
+      );
+    },
+    []
+  );
+
+  const handleClearCart = useCallback(() => {
+    setCartItems([]);
+    setDiscountPercent(0);
+    setOrderNotes("");
+  }, []);
 
   if (loading) {
     return (
@@ -176,6 +246,7 @@ export function CashierWorkspace() {
             searchQuery={searchQuery}
             onCategoryChange={setSelectedCategoryId}
             onSearchChange={setSearchQuery}
+            onSelectProduct={handleAddToCart}
           />
         </div>
 
@@ -188,22 +259,23 @@ export function CashierWorkspace() {
             onSelectTable={setSelectedTableId}
           />
 
-          <div className="rounded-xl border border-dashed border-border bg-surface p-5 text-center">
-            <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-warm-ivory text-muted">
-              <ShoppingCart className="h-5 w-5" strokeWidth={1.75} />
-            </div>
-            <p className="font-display text-sm font-semibold text-charcoal">
-              Keranjang Pesanan
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              {orderType === "dine_in" && selectedTable
-                ? `Siap untuk Dine-in · Meja ${selectedTable.table_number}. `
-                : orderType === "takeaway"
-                ? "Siap untuk Takeaway. "
-                : ""}
-              Keranjang dan tombol tambah akan diaktifkan pada tahap 3.3.
-            </p>
-          </div>
+          <CartPanel
+            items={cartItems}
+            discountPercent={discountPercent}
+            orderNotes={orderNotes}
+            canProceedToCheckout={false}
+            checkoutHint={
+              orderType === "dine_in" && !selectedTable
+                ? "Pilih meja terlebih dahulu. Checkout pembayaran diaktifkan pada tahap 3.4."
+                : "Checkout pembayaran akan diaktifkan pada tahap 3.4."
+            }
+            onUpdateQuantity={handleUpdateQuantity}
+            onRemoveItem={handleRemoveItem}
+            onUpdateItemNotes={handleUpdateItemNotes}
+            onDiscountChange={setDiscountPercent}
+            onOrderNotesChange={setOrderNotes}
+            onClearCart={handleClearCart}
+          />
         </aside>
       </div>
     </div>

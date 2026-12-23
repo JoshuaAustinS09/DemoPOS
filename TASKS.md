@@ -74,12 +74,12 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 3 — Workspace Kasir (`/cashier`)
 
 ### 3.1 Katalog & Filter
-- [ ] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
-- [ ] Pencarian produk & filter kategori
+- [x] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
+- [x] Pencarian produk & filter kategori
 - [ ] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
 
 ### 3.2 Jenis Pesanan & Meja
-- [ ] Toggle `Dine-in` / `Takeaway`
+- [x] Toggle `Dine-in` / `Takeaway`
 - [ ] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
 
 ### 3.3 Keranjang Pesanan
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `3.1` & `3.2` selesai diimplementasikan (`src/lib/format.ts`, `ProductCatalog.tsx`, `OrderTypeTablePicker.tsx`, `CashierWorkspace.tsx`, `src/app/cashier/page.tsx`) dan lolos `eslint`, `tsc --noEmit`, dan `npm run build`. Belum dicentang sampai dicek di browser. Berikutnya: `3.3` (Keranjang Pesanan).
+- **2026-12-23:** Fix error `[42501]` via `supabase/migrations/20261223000005_grant_public_select.sql` + tampilkan pesan error Supabase asli di `CashierWorkspace.tsx`. `3.3` selesai diimplementasikan (`CartPanel.tsx` + integrasi `onSelectProduct` di `CashierWorkspace.tsx`), lolos `eslint` dan `tsc --noEmit`. Menunggu dicek di browser sebelum dicentang. Berikutnya: `3.4` (Checkout & Simulasi Pembayaran).
