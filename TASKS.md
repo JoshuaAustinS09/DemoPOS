@@ -56,13 +56,13 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Cabut `EXECUTE` dari `public`, `anon`, `authenticated`
 
 ### 2.2 RPC Status Dapur & Penutupan Order
-- [ ] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
-- [ ] `complete_order` (hanya dari `ready`, kosongkan meja, catat log)
-- [ ] `cancel_order` (hanya saat `pending`, payment jadi `refunded`, kosongkan meja, catat log)
+- [x] `update_kitchen_status` (kunci baris, validasi transisi `new → preparing → ready`, sinkron status order, catat log)
+- [x] `complete_order` (hanya dari `ready`, kosongkan meja, catat log)
+- [x] `cancel_order` (hanya saat `pending`, payment jadi `refunded`, kosongkan meja, catat log)
 
 ### 2.3 RPC Pengelolaan Produk & Activity Log
-- [ ] `upsert_product` (tambah/ubah produk, harga, kategori, ketersediaan, catat log)
-- [ ] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
+- [x] `upsert_product` (tambah/ubah produk, harga, kategori, ketersediaan, catat log)
+- [x] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
 
 ### 2.4 Lapisan Server Next.js
 - [ ] Validasi input di `src/server/` (termasuk batas panjang teks)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** Draft `2.3` selesai (`supabase/migrations/20261223000003_upsert_product_rpc.sql` + tipe RPC di `src/types/database.ts`). Menunggu dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: `2.4` (Lapisan Server Next.js: validasi, rate limit, Server Actions).
+- **2026-12-23:** `2.2` dan `2.3` selesai di Supabase. Draft `2.4` selesai (`supabase/migrations/20261223000004_rate_limit.sql`, `src/server/validation.ts`, `src/server/rate-limit.ts`, `src/server/actions.ts`, serta perbaikan `type` aliases di `src/types/database.ts` agar `supabase.rpc` 100% type-safe). Menunggu SQL rate limit dijalankan di Supabase sebelum dicentang. Berikutnya: **Tahap 3 — Kasir** (`3.1`).

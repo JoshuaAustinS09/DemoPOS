@@ -12,25 +12,25 @@ export type KitchenTicketStatus = "new" | "preparing" | "ready" | "cancelled";
 export type ActorRole = "cashier" | "kitchen" | "owner" | "system";
 export type DiscountPreset = 0 | 5 | 10;
 
-export interface Restaurant {
+export type Restaurant = {
   id: string;
   name: string;
   description: string | null;
   address: string | null;
   phone: string | null;
   created_at: string;
-}
+};
 
-export interface Category {
+export type Category = {
   id: string;
   restaurant_id: string;
   name: string;
   description: string | null;
   display_order: number;
   created_at: string;
-}
+};
 
-export interface Product {
+export type Product = {
   id: string;
   restaurant_id: string;
   category_id: string;
@@ -41,17 +41,17 @@ export interface Product {
   is_available: boolean;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface RestaurantTable {
+export type RestaurantTable = {
   id: string;
   restaurant_id: string;
   table_number: string;
   capacity: number;
   status: TableStatus;
-}
+};
 
-export interface Order {
+export type Order = {
   id: string;
   restaurant_id: string;
   order_number: string;
@@ -66,9 +66,9 @@ export interface Order {
   idempotency_key: string | null;
   created_at: string;
   completed_at: string | null;
-}
+};
 
-export interface OrderItem {
+export type OrderItem = {
   id: string;
   order_id: string;
   product_id: string;
@@ -77,27 +77,27 @@ export interface OrderItem {
   quantity: number;
   subtotal: number;
   notes: string | null;
-}
+};
 
-export interface Payment {
+export type Payment = {
   id: string;
   order_id: string;
   payment_method: PaymentMethod;
   amount: number;
   payment_status: PaymentStatus;
   paid_at: string | null;
-}
+};
 
-export interface KitchenTicket {
+export type KitchenTicket = {
   id: string;
   order_id: string;
   status: KitchenTicketStatus;
   received_at: string;
   started_at: string | null;
   ready_at: string | null;
-}
+};
 
-export interface ActivityLog {
+export type ActivityLog = {
   id: string;
   restaurant_id: string;
   actor_role: ActorRole;
@@ -106,30 +106,30 @@ export interface ActivityLog {
   entity_id: string | null;
   description: string;
   created_at: string;
-}
+};
 
-export interface DemoState {
+export type DemoState = {
   id: string;
   generation: number;
   last_reset_at: string;
   next_reset_at: string;
   is_resetting: boolean;
-}
+};
 
-type TableDef<Row> = {
+type TableDef<Row extends Record<string, unknown>> = {
   Row: Row;
   Insert: Partial<Row>;
   Update: Partial<Row>;
   Relationships: [];
 };
 
-export interface CreatePaidOrderItemInput {
+export type CreatePaidOrderItemInput = {
   product_id: string;
   quantity: number;
   notes?: string | null;
-}
+};
 
-export interface CreatePaidOrderResult {
+export type CreatePaidOrderResult = {
   order_id: string;
   order_number: string;
   order_type: OrderType;
@@ -142,35 +142,35 @@ export interface CreatePaidOrderResult {
   total: number;
   created_at: string;
   is_duplicate: boolean;
-}
+};
 
-export interface UpdateKitchenStatusResult {
+export type UpdateKitchenStatusResult = {
   ticket_id: string;
   order_id: string;
   order_number: string;
   ticket_status: "preparing" | "ready";
   order_status: "preparing" | "ready";
   updated_at: string;
-}
+};
 
-export interface CompleteOrderResult {
+export type CompleteOrderResult = {
   order_id: string;
   order_number: string;
   order_status: "completed";
   table_id: string | null;
   completed_at: string;
-}
+};
 
-export interface CancelOrderResult {
+export type CancelOrderResult = {
   order_id: string;
   order_number: string;
   order_status: "cancelled";
   payment_status: "refunded";
   ticket_status: "cancelled";
   table_id: string | null;
-}
+};
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       restaurants: TableDef<Restaurant>;
@@ -184,7 +184,9 @@ export interface Database {
       activity_logs: TableDef<ActivityLog>;
       demo_state: TableDef<DemoState>;
     };
-    Views: Record<string, never>;
+    Views: {
+      [_ in never]: never;
+    };
     Functions: {
       create_paid_order: {
         Args: {
@@ -230,8 +232,20 @@ export interface Database {
         };
         Returns: Product;
       };
+      check_rate_limit: {
+        Args: {
+          p_key: string;
+          p_max_requests: number;
+          p_window_seconds: number;
+        };
+        Returns: boolean;
+      };
     };
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
-}
+};
