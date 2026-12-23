@@ -123,6 +123,27 @@ type TableDef<Row> = {
   Relationships: [];
 };
 
+export interface CreatePaidOrderItemInput {
+  product_id: string;
+  quantity: number;
+  notes?: string | null;
+}
+
+export interface CreatePaidOrderResult {
+  order_id: string;
+  order_number: string;
+  order_type: OrderType;
+  order_status: OrderStatus;
+  payment_status: PaymentStatus;
+  payment_method: PaymentMethod;
+  table_id: string | null;
+  subtotal: number;
+  discount: number;
+  total: number;
+  created_at: string;
+  is_duplicate: boolean;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -138,7 +159,20 @@ export interface Database {
       demo_state: TableDef<DemoState>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      create_paid_order: {
+        Args: {
+          p_order_type: OrderType;
+          p_table_id: string | null;
+          p_payment_method: PaymentMethod;
+          p_discount_percent: DiscountPreset;
+          p_items: CreatePaidOrderItemInput[];
+          p_idempotency_key: string;
+          p_notes?: string | null;
+        };
+        Returns: CreatePaidOrderResult;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

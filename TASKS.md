@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-22:** Tahap 1 (**Fondasi**) selesai semua (`1.1`–`1.6`). Migration & seed sudah dijalankan dan dicek di Supabase. Halaman `/`, switcher navigasi, dan shell route `/cashier`, `/kitchen`, `/owner` lolos `lint`, `tsc --noEmit`, dan `build`. Berikutnya: **Tahap 2 — Backend** (`2.1` RPC `create_paid_order`).
+- **2026-12-23:** Draft `2.1` selesai (`supabase/migrations/20261223000001_create_paid_order_rpc.sql` + tipe RPC di `src/types/database.ts`), lolos `eslint` dan `tsc --noEmit`. Menunggu dijalankan & diuji di Supabase SQL Editor sebelum dicentang. Berikutnya: `2.2` (`update_kitchen_status`, `complete_order`, `cancel_order`).
