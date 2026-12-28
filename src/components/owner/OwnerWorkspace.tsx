@@ -10,6 +10,7 @@ import {
 import type { Order, OrderItem, Payment } from "@/types/database";
 import { OwnerCharts } from "./OwnerCharts";
 import { OwnerMetricsStrip } from "./OwnerMetricsStrip";
+import { OwnerTopProductsAndOrders } from "./OwnerTopProductsAndOrders";
 
 const PERIOD_OPTIONS: { value: OwnerPeriod; label: string }[] = [
   { value: "today", label: "Hari Ini" },
@@ -207,6 +208,11 @@ export function OwnerWorkspace() {
 
       <OwnerMetricsStrip analytics={analytics} period={period} />
       <OwnerCharts analytics={analytics} period={period} />
+      <OwnerTopProductsAndOrders
+        topProducts={analytics.topProducts}
+        recentOrders={orders}
+        period={period}
+      />
     </div>
   );
 }

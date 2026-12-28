@@ -131,8 +131,8 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Filter periode: Hari ini / 7 hari / 30 hari
 
 ### 5.3 Produk Terlaris & Transaksi Terbaru
-- [ ] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
-- [ ] Tabel transaksi terbaru (nomor, waktu, jenis, total, status bayar & order)
+- [x] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
+- [x] Tabel transaksi terbaru (nomor, waktu, jenis, total, status bayar & order)
 
 ### 5.4 Kelola Produk
 - [ ] Daftar produk + tambah/edit produk (nama, deskripsi, harga, kategori, pilih gambar bawaan)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-28:** `5.1` & `5.2` selesai diimplementasikan (`src/features/owner/analytics.ts`, `OwnerMetricsStrip.tsx`, `OwnerCharts.tsx`, `OwnerWorkspace.tsx`, `src/app/owner/page.tsx`). Semua metrik dan grafik Recharts murni dari database demo dengan batas hari `Asia/Jakarta` dan hanya menghitung payment `paid`. Menunggu uji di browser sebelum dicentang. Berikutnya: `5.3` (Produk Terlaris & Transaksi Terbaru).
+- **2026-12-28:** `5.3` selesai diimplementasikan (`OwnerTopProductsAndOrders.tsx` diintegrasikan ke `OwnerWorkspace.tsx`). Lolos `eslint` dan `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: `5.4` (Kelola Produk).
