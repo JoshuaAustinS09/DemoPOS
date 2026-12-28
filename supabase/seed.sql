@@ -76,23 +76,23 @@ values
 
   -- Kopi
   ('00000000-0000-0000-0002-000000000017', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000005',
-   'Es Kopi Susu Gula Aren', 'Espresso double shot berpadu susu segar creamy dan gula aren organik khas nusantara.', 24000, '/images/products/es-kopi-susu-gula-aren.jpeg', true),
+   'Kopi Susu Gula Aren', 'Espresso double shot berpadu susu segar creamy dan gula aren organik khas nusantara.', 24000, '/images/products/es-kopi-susu-gula-aren.jpeg', true),
   ('00000000-0000-0000-0002-000000000018', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000005',
-   'Caffe Latte (Hot)', 'Espresso lembut dengan microfoam susu hangat bertekstur halus dan latte art.', 28000, '/images/products/caffe-latte-hot.jpeg', true),
+   'Caffe Latte', 'Espresso lembut dengan microfoam susu bertekstur halus dan aroma kopi seimbang.', 28000, '/images/products/caffe-latte-hot.jpeg', true),
   ('00000000-0000-0000-0002-000000000019', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000005',
-   'Iced Americano', 'Kopi hitam espresso dingin menyegarkan dengan crema tipis di atas es kristal.', 22000, '/images/products/iced-americano.jpeg', true),
+   'Americano', 'Kopi hitam espresso klasik dengan rasa bold dan crema tipis.', 22000, '/images/products/iced-americano.jpeg', true),
   ('00000000-0000-0000-0002-000000000020', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000005',
-   'Caramel Macchiato (Iced)', 'Susu dingin berlapis espresso dan siraman saus karamel manis gurih.', 32000, '/images/products/caramel-macchiato-iced.jpeg', true),
+   'Caramel Macchiato', 'Susu creamy berlapis espresso dan siraman saus karamel manis gurih.', 32000, '/images/products/caramel-macchiato-iced.jpeg', true),
 
   -- Minuman Non-Kopi
   ('00000000-0000-0000-0002-000000000021', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000006',
-   'Es Teh Lemon', 'Teh seduh dingin menyegarkan dengan perasan dan irisan lemon segar serta daun mint.', 18000, '/images/products/es-teh-lemon.jpeg', true),
+   'Teh Lemon', 'Teh seduh menyegarkan dengan perasan dan irisan lemon segar serta daun mint.', 18000, '/images/products/es-teh-lemon.jpeg', true),
   ('00000000-0000-0000-0002-000000000022', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000006',
-   'Matcha Latte (Iced)', 'Matcha Jepang pilihan berlapis susu segar dingin yang lembut dan tidak pahit.', 30000, '/images/products/matcha-latte-iced.jpeg', true),
+   'Matcha Latte', 'Matcha Jepang pilihan berlapis susu segar yang lembut dan tidak pahit.', 30000, '/images/products/matcha-latte-iced.jpeg', true),
   ('00000000-0000-0000-0002-000000000023', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000006',
-   'Lychee Tea (Iced)', 'Teh harum dingin dengan buah leci utuh manis dan garnish daun mint segar.', 24000, '/images/products/lychee-tea-iced.jpeg', true),
+   'Lychee Tea', 'Teh harum dengan buah leci utuh manis dan garnish daun mint segar.', 24000, '/images/products/lychee-tea-iced.jpeg', true),
   ('00000000-0000-0000-0002-000000000024', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0001-000000000006',
-   'Es Cokelat Klasik', 'Minuman cokelat pekat dingin bertekstur lembut dengan taburan bubuk kakao.', 26000, '/images/products/es-cokelat-klasik.jpeg', true)
+   'Cokelat Klasik', 'Minuman cokelat pekat bertekstur lembut dengan taburan bubuk kakao.', 26000, '/images/products/es-cokelat-klasik.jpeg', true)
 on conflict (id) do update set
   category_id = excluded.category_id,
   name = excluded.name,

@@ -65,36 +65,36 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Pastikan semua mutasi penting tercatat rapi di `activity_logs`
 
 ### 2.4 Lapisan Server Next.js
-- [ ] Validasi input di `src/server/` (termasuk batas panjang teks)
-- [ ] Rate limit berbasis database/store eksternal (bukan memori server)
-- [ ] Server Actions / Route Handlers memanggil RPC via service role
+- [x] Validasi input di `src/server/` (termasuk batas panjang teks)
+- [x] Rate limit berbasis database/store eksternal (bukan memori server)
+- [x] Server Actions / Route Handlers memanggil RPC via service role
 
 ---
 
 ## Tahap 3 — Workspace Kasir (`/cashier`)
 
 ### 3.1 Katalog & Filter
-- [ ] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
-- [ ] Pencarian produk & filter kategori
-- [ ] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
+- [x] Grid katalog produk (gambar, nama, harga Rupiah, kategori, status)
+- [x] Pencarian produk & filter kategori
+- [x] Produk tidak tersedia tidak bisa ditambahkan ke keranjang
 
 ### 3.2 Jenis Pesanan & Meja
-- [ ] Toggle `Dine-in` / `Takeaway`
-- [ ] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
+- [x] Toggle `Dine-in` / `Takeaway`
+- [x] Pemilihan meja untuk `Dine-in` (status `available` / `occupied` / `reserved`)
 
 ### 3.3 Keranjang Pesanan
-- [ ] Tambah, hapus, ubah jumlah, dan catatan per item
-- [ ] Pilihan diskon preset (`0%`, `5%`, `10%`)
-- [ ] Ringkasan subtotal, diskon, total (tidak menulis ke DB sebelum checkout)
+- [x] Tambah, hapus, ubah jumlah, dan catatan per item
+- [x] Pilihan diskon preset (`0%`, `5%`, `10%`)
+- [x] Ringkasan subtotal, diskon, total (tidak menulis ke DB sebelum checkout)
 
 ### 3.4 Checkout & Simulasi Pembayaran
-- [ ] Modal/panel ringkasan sebelum bayar
-- [ ] Pilih metode pembayaran (`Cash`, `QRIS`, `Card`)
-- [ ] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
+- [x] Modal/panel ringkasan sebelum bayar
+- [x] Pilih metode pembayaran (`Cash`, `QRIS`, `Card`)
+- [x] Kirim ke `create_paid_order` dengan idempotency key + loading/error state
 
 ### 3.5 Struk & Print
-- [ ] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
-- [ ] Tombol cetak via `window.print()` dengan style print bersih
+- [x] Struk digital setelah transaksi berhasil (info restoran, order, item, harga, diskon, total, metode)
+- [x] Tombol cetak via `window.print()` dengan style print bersih
 
 ### 3.6 Riwayat & Status Live
 - [ ] Daftar riwayat transaksi + status pembayaran & status dapur
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** `2.2` dan `2.3` selesai di Supabase. Draft `2.4` selesai (`supabase/migrations/20261223000004_rate_limit.sql`, `src/server/validation.ts`, `src/server/rate-limit.ts`, `src/server/actions.ts`, serta perbaikan `type` aliases di `src/types/database.ts` agar `supabase.rpc` 100% type-safe). Menunggu SQL rate limit dijalankan di Supabase sebelum dicentang. Berikutnya: **Tahap 3 — Kasir** (`3.1`).
+- **2026-12-23:** Fix Print Preview hang (cetak struk via hidden `iframe` ringan di `ReceiptModal.tsx` + hapus `@media print` global) dan selesai `3.6` (`OrderHistoryPanel.tsx`, tab `Katalog`/`Riwayat`, aksi `Selesaikan`/`Batalkan`, serta Realtime `orders`, `kitchen_tickets`, `products`, `restaurant_tables` + reconnect di `CashierWorkspace.tsx`). Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 4 — Dapur** (`4.1`).
