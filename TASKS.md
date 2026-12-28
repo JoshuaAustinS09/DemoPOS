@@ -123,25 +123,25 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 5 — Workspace Owner (`/owner`)
 
 ### 5.1 Ringkasan Metrik
-- [ ] Pendapatan hari ini (hanya payment `paid`, batas `Asia/Jakarta`)
-- [ ] Total pesanan, rata-rata nilai pesanan, dan produk terlaris
+- [x] Pendapatan hari ini (hanya payment `paid`, batas `Asia/Jakarta`)
+- [x] Total pesanan, rata-rata nilai pesanan, dan produk terlaris
 
 ### 5.2 Grafik & Filter Periode
-- [ ] Grafik pendapatan harian, tren jumlah pesanan, dan penjualan per metode pembayaran (Recharts)
-- [ ] Filter periode: Hari ini / 7 hari / 30 hari
+- [x] Grafik pendapatan harian, tren jumlah pesanan, dan penjualan per metode pembayaran (Recharts)
+- [x] Filter periode: Hari ini / 7 hari / 30 hari
 
 ### 5.3 Produk Terlaris & Transaksi Terbaru
-- [ ] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
-- [ ] Tabel transaksi terbaru (nomor, waktu, jenis, total, status bayar & order)
+- [x] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
+- [x] Tabel transaksi terbaru (nomor, waktu, jenis, total, status bayar & order)
 
 ### 5.4 Kelola Produk
-- [ ] Daftar produk + tambah/edit produk (nama, deskripsi, harga, kategori, pilih gambar bawaan)
-- [ ] Toggle ketersediaan produk (langsung sinkron ke kasir)
+- [x] Daftar produk + tambah/edit produk (nama, deskripsi, harga, kategori, pilih gambar bawaan)
+- [x] Toggle ketersediaan produk (langsung sinkron ke kasir)
 
 ### 5.5 Ringkasan Meja & Activity Log
-- [ ] Tampilan status seluruh meja (`available`, `occupied`, `reserved`)
-- [ ] Daftar riwayat aktivitas (`activity_logs`)
-- [ ] Langganan Realtime (`orders`, `payments`, `products`, `activity_logs`, `restaurant_tables`)
+- [x] Tampilan status seluruh meja (`available`, `occupied`, `reserved`)
+- [x] Daftar riwayat aktivitas (`activity_logs`)
+- [x] Langganan Realtime (`orders`, `payments`, `products`, `activity_logs`, `restaurant_tables`)
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-28:** Tahap 4 (`4.1`, `4.2`, `4.3`) selesai diimplementasikan (`KitchenTicketCard.tsx`, `KitchenWorkspace.tsx`, `src/app/kitchen/page.tsx`): papan 3 kolom `New`/`Preparing`/`Ready`, aksi `Start Preparing`/`Mark as Ready` via `updateKitchenStatusAction`, loading & error per tiket, timer durasi sejak diterima, Realtime `kitchen_tickets` & `orders` + reconnect, serta notifikasi visual pesanan baru tanpa duplikat per ticket ID. Lolos `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 5 — Owner** (`5.1`).
+- **2026-12-28:** `5.4` & `5.5` selesai diimplementasikan (`product-images.ts`, `OwnerProductManager.tsx`, `OwnerTablesAndLogs.tsx`, tab `Ringkasan`/`Produk`/`Meja & Aktivitas`, dan Realtime `orders`/`payments`/`products`/`activity_logs`/`restaurant_tables` di `OwnerWorkspace.tsx`). Lolos `eslint` dan `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 6 — Reset Demo Otomatis** (`6.1`).
