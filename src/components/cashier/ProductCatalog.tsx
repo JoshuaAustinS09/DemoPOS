@@ -119,7 +119,7 @@ export function ProductCatalog({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredProducts.map((product) => {
+          {filteredProducts.map((product, index) => {
             const available = product.is_available;
             const categoryName = categoryMap.get(product.category_id) ?? "Menu";
 
@@ -138,6 +138,7 @@ export function ProductCatalog({
                       src={product.image_url}
                       alt={product.name}
                       fill
+                      loading={index < 3 ? "eager" : "lazy"}
                       sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
                       className={`object-cover ${available ? "" : "grayscale"}`}
                     />
