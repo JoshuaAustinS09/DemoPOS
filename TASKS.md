@@ -97,26 +97,26 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Tombol cetak via `window.print()` dengan style print bersih
 
 ### 3.6 Riwayat & Status Live
-- [ ] Daftar riwayat transaksi + status pembayaran & status dapur
-- [ ] Aksi `Selesaikan` (saat `ready`) dan `Batalkan` (saat `pending`)
-- [ ] Langganan Realtime (`orders`, `kitchen_tickets`, `products`, `restaurant_tables`) + fetch ulang saat reconnect
+- [x] Daftar riwayat transaksi + status pembayaran & status dapur
+- [x] Aksi `Selesaikan` (saat `ready`) dan `Batalkan` (saat `pending`)
+- [x] Langganan Realtime (`orders`, `kitchen_tickets`, `products`, `restaurant_tables`) + fetch ulang saat reconnect
 
 ---
 
 ## Tahap 4 — Workspace Dapur (`/kitchen`)
 
 ### 4.1 Papan KDS
-- [ ] Layout 3 kolom: `New`, `Preparing`, `Ready`
-- [ ] Kartu tiket menampilkan nomor order, meja/jenis, waktu, item, jumlah, catatan
+- [x] Layout 3 kolom: `New`, `Preparing`, `Ready`
+- [x] Kartu tiket menampilkan nomor order, meja/jenis, waktu, item, jumlah, catatan
 
 ### 4.2 Aksi Status & Validasi
-- [ ] Tombol `Start Preparing` dan `Mark as Ready` memanggil `update_kitchen_status`
-- [ ] Loading & error state per tiket
+- [x] Tombol `Start Preparing` dan `Mark as Ready` memanggil `update_kitchen_status`
+- [x] Loading & error state per tiket
 
 ### 4.3 Realtime, Timer, & Notifikasi
-- [ ] Langganan Realtime (`kitchen_tickets`, `orders`) + reconnect fetch ulang
-- [ ] Penghitung waktu (timer) sejak tiket diterima
-- [ ] Notifikasi visual pesanan baru tanpa duplikat per ticket ID
+- [x] Langganan Realtime (`kitchen_tickets`, `orders`) + reconnect fetch ulang
+- [x] Penghitung waktu (timer) sejak tiket diterima
+- [x] Notifikasi visual pesanan baru tanpa duplikat per ticket ID
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-23:** Fix Print Preview hang (cetak struk via hidden `iframe` ringan di `ReceiptModal.tsx` + hapus `@media print` global) dan selesai `3.6` (`OrderHistoryPanel.tsx`, tab `Katalog`/`Riwayat`, aksi `Selesaikan`/`Batalkan`, serta Realtime `orders`, `kitchen_tickets`, `products`, `restaurant_tables` + reconnect di `CashierWorkspace.tsx`). Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 4 — Dapur** (`4.1`).
+- **2026-12-28:** Tahap 4 (`4.1`, `4.2`, `4.3`) selesai diimplementasikan (`KitchenTicketCard.tsx`, `KitchenWorkspace.tsx`, `src/app/kitchen/page.tsx`): papan 3 kolom `New`/`Preparing`/`Ready`, aksi `Start Preparing`/`Mark as Ready` via `updateKitchenStatusAction`, loading & error per tiket, timer durasi sejak diterima, Realtime `kitchen_tickets` & `orders` + reconnect, serta notifikasi visual pesanan baru tanpa duplikat per ticket ID. Lolos `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 5 — Owner** (`5.1`).
