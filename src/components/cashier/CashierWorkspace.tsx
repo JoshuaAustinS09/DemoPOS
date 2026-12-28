@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { formatRupiah } from "@/lib/format";
+import { useDemoGeneration } from "@/features/demo/useDemoGeneration";
+import { DemoResetBanner } from "@/components/ui/DemoResetBanner";
 import {
   cancelOrderAction,
   completeOrderAction,
@@ -302,6 +304,25 @@ export function CashierWorkspace() {
       void supabase.removeChannel(channel);
     };
   }, [scheduleSilentRefresh]);
+
+  const handleDemoReset = useCallback(() => {
+    setCartItems([]);
+    setDiscountPercent(0);
+    setOrderNotes("");
+    setSelectedTableId(null);
+    setIdempotencyKey("");
+    setCheckoutOpen(false);
+    setCheckoutError(null);
+    setReceiptOpen(false);
+    setLastOrder(null);
+    setLastReceipt(null);
+    setActionError(null);
+    setActionOrderId(null);
+    scheduleSilentRefresh();
+  }, [scheduleSilentRefresh]);
+
+  const { resetBannerMessage, dismissResetBanner } =
+    useDemoGeneration(handleDemoReset);
 
   const drinkCategoryIds = useMemo(
     () =>
@@ -727,6 +748,11 @@ export function CashierWorkspace() {
           </button>
         </div>
       </div>
+
+      <DemoResetBanner
+        message={resetBannerMessage}
+        onDismiss={dismissResetBanner}
+      />
 
       {lastOrder ? (
         <div

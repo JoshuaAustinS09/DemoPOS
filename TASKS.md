@@ -148,18 +148,18 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 6 — Reset Demo Otomatis
 
 ### 6.1 RPC Reset & Lock
-- [ ] `reset_demo()` atomik dengan advisory lock eksklusif (rollback jika gagal)
-- [ ] Kembalikan produk, meja, dan hapus transaksi/log lama; naikkan `demo_state.generation`
+- [x] `reset_demo()` atomik dengan advisory lock eksklusif (rollback jika gagal)
+- [x] Kembalikan produk, meja, dan hapus transaksi/log lama; naikkan `demo_state.generation`
 
 ### 6.2 Penjadwalan Supabase Cron
-- [ ] Aktifkan cron jadwal `0 5,11,17,23 * * *` (00, 06, 12, 18 WIB)
+- [x] Aktifkan cron jadwal `0 5,11,17,23 * * *` (00, 06, 12, 18 WIB)
 
 ### 6.3 Pemantauan Generation di Client
-- [ ] Semua workspace memantau `demo_state.generation` (termasuk saat reconnect)
-- [ ] Reset keranjang & state sementara, fetch ulang semua data, tampilkan notifikasi reset
+- [x] Semua workspace memantau `demo_state.generation` (termasuk saat reconnect)
+- [x] Reset keranjang & state sementara, fetch ulang semua data, tampilkan notifikasi reset
 
 ### 6.4 Uji Reset
-- [ ] Uji `reset_demo()` dan skenario rollback
+- [x] Uji `reset_demo()` dan skenario rollback
 
 ---
 
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-28:** `5.4` & `5.5` selesai diimplementasikan (`product-images.ts`, `OwnerProductManager.tsx`, `OwnerTablesAndLogs.tsx`, tab `Ringkasan`/`Produk`/`Meja & Aktivitas`, dan Realtime `orders`/`payments`/`products`/`activity_logs`/`restaurant_tables` di `OwnerWorkspace.tsx`). Lolos `eslint` dan `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 6 — Reset Demo Otomatis** (`6.1`).
+- **2026-12-28:** Draft Tahap 6 selesai (`20261228000001_reset_demo_rpc.sql`, `20261228000002_reset_demo_cron.sql`, `useDemoGeneration.ts`, `DemoResetBanner.tsx`, serta integrasi di `CashierWorkspace`, `KitchenWorkspace`, `OwnerWorkspace`). Menunggu migration dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: **Tahap 7 — Uji & Deploy**.

@@ -11,6 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useDemoGeneration } from "@/features/demo/useDemoGeneration";
+import { DemoResetBanner } from "@/components/ui/DemoResetBanner";
 import { updateKitchenStatusAction } from "@/server/actions";
 import type { OrderItem } from "@/types/database";
 import {
@@ -283,6 +285,19 @@ export function KitchenWorkspace() {
     [loadTickets, syncTicketsAndNotify]
   );
 
+  const handleDemoReset = useCallback(() => {
+    seenTicketIdsRef.current.clear();
+    initializedRef.current = false;
+    setNewHighlightIds(new Set());
+    setToastMessages([]);
+    setTicketErrors({});
+    setUpdatingTicketId(null);
+    scheduleSilentRefresh();
+  }, [scheduleSilentRefresh]);
+
+  const { resetBannerMessage, dismissResetBanner } =
+    useDemoGeneration(handleDemoReset);
+
   const newTickets = tickets.filter((t) => t.status === "new");
   const preparingTickets = tickets.filter((t) => t.status === "preparing");
   const readyTickets = tickets.filter((t) => t.status === "ready");
@@ -362,6 +377,12 @@ export function KitchenWorkspace() {
           <span>Muat Ulang</span>
         </button>
       </div>
+
+      {/* Notifikasi Reset Demo */}
+      <DemoResetBanner
+        message={resetBannerMessage}
+        onDismiss={dismissResetBanner}
+      />
 
       {/* Notifikasi Pesanan Baru (deduplikasi per ticket ID) */}
       {toastMessages.length > 0 ? (

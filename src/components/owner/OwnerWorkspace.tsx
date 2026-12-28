@@ -11,6 +11,8 @@ import {
   WifiOff,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useDemoGeneration } from "@/features/demo/useDemoGeneration";
+import { DemoResetBanner } from "@/components/ui/DemoResetBanner";
 import {
   computeOwnerAnalytics,
   type OwnerPeriod,
@@ -244,6 +246,13 @@ export function OwnerWorkspace() {
     };
   }, [scheduleSilentRefresh]);
 
+  const handleDemoReset = useCallback(() => {
+    scheduleSilentRefresh();
+  }, [scheduleSilentRefresh]);
+
+  const { resetBannerMessage, dismissResetBanner } =
+    useDemoGeneration(handleDemoReset);
+
   const analytics = useMemo(() => {
     if (nowMs <= 0) return null;
     return computeOwnerAnalytics({
@@ -359,6 +368,11 @@ export function OwnerWorkspace() {
           </button>
         </div>
       </div>
+
+      <DemoResetBanner
+        message={resetBannerMessage}
+        onDismiss={dismissResetBanner}
+      />
 
       {/* Tab Navigasi Owner */}
       <div
