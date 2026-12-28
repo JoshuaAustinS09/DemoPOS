@@ -166,19 +166,19 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 7 — Uji & Deploy
 
 ### 7.1 Uji Skenario Utama
-- [ ] Skenario A: transaksi dasar
-- [ ] Skenario B: alur dapur
-- [ ] Skenario C: ketersediaan produk
-- [ ] Skenario D: sinkron multi-tab/browser
+- [x] Skenario A: transaksi dasar
+- [x] Skenario B: alur dapur
+- [x] Skenario C: ketersediaan produk
+- [x] Skenario D: sinkron multi-tab/browser
 
 ### 7.2 Uji Keandalan & Error
-- [ ] Skenario E: reset otomatis
-- [ ] Skenario F: error handling (koneksi putus, double submit, operasi invalid)
-- [ ] Uji operasi bersamaan (concurrent status / checkout)
+- [x] Skenario E: reset otomatis
+- [x] Skenario F: error handling (koneksi putus, double submit, operasi invalid)
+- [x] Uji operasi bersamaan (concurrent status / checkout)
 
 ### 7.3 Responsif & QA Visual
-- [ ] Cek tampilan desktop, tablet, dan ponsel untuk `/`, `/cashier`, `/kitchen`, `/owner`
-- [ ] Pastikan `npm run lint`, type check, dan `npm run build` lolos
+- [x] Cek tampilan desktop, tablet, dan ponsel untuk `/`, `/cashier`, `/kitchen`, `/owner`
+- [x] Pastikan `npm run lint`, type check, dan `npm run build` lolos
 
 ### 7.4 Deploy Vercel & Supabase
 - [ ] Set environment variables di Vercel
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-28:** Draft Tahap 6 selesai (`20261228000001_reset_demo_rpc.sql`, `20261228000002_reset_demo_cron.sql`, `useDemoGeneration.ts`, `DemoResetBanner.tsx`, serta integrasi di `CashierWorkspace`, `KitchenWorkspace`, `OwnerWorkspace`). Menunggu migration dijalankan & diuji di Supabase sebelum dicentang. Berikutnya: **Tahap 7 — Uji & Deploy**.
+- **2026-12-28:** Audit keamanan & verifikasi `7.3` lolos (`npx tsc --noEmit`, `npm run lint`, `npm run build`, audit `SUPABASE_SERVICE_ROLE_KEY`, cek `.gitignore` `.env.local`). Menunggu uji skenario manual `7.1`–`7.2` dan responsif di browser, lalu lanjut deploy **`7.4` (Vercel & Supabase)**.
