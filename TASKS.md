@@ -181,9 +181,9 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 - [x] Pastikan `npm run lint`, type check, dan `npm run build` lolos
 
 ### 7.4 Deploy Vercel & Supabase
-- [ ] Set environment variables di Vercel
-- [ ] Push migration & seed ke Supabase production demo, aktifkan cron
-- [ ] Smoke test hasil deploy
+- [x] Set environment variables di Vercel
+- [x] Push migration & seed ke Supabase production demo, aktifkan cron
+- [x] Smoke test hasil deploy
 
 ---
 
