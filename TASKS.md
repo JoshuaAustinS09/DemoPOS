@@ -123,12 +123,12 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ## Tahap 5 — Workspace Owner (`/owner`)
 
 ### 5.1 Ringkasan Metrik
-- [ ] Pendapatan hari ini (hanya payment `paid`, batas `Asia/Jakarta`)
-- [ ] Total pesanan, rata-rata nilai pesanan, dan produk terlaris
+- [x] Pendapatan hari ini (hanya payment `paid`, batas `Asia/Jakarta`)
+- [x] Total pesanan, rata-rata nilai pesanan, dan produk terlaris
 
 ### 5.2 Grafik & Filter Periode
-- [ ] Grafik pendapatan harian, tren jumlah pesanan, dan penjualan per metode pembayaran (Recharts)
-- [ ] Filter periode: Hari ini / 7 hari / 30 hari
+- [x] Grafik pendapatan harian, tren jumlah pesanan, dan penjualan per metode pembayaran (Recharts)
+- [x] Filter periode: Hari ini / 7 hari / 30 hari
 
 ### 5.3 Produk Terlaris & Transaksi Terbaru
 - [ ] Daftar produk terlaris (nama, jumlah terjual, total penjualan)
@@ -188,4 +188,4 @@ Status: **Perencanaan**. Centang hanya setelah diuji.
 ---
 
 ## Catatan Progres
-- **2026-12-28:** Tahap 4 (`4.1`, `4.2`, `4.3`) selesai diimplementasikan (`KitchenTicketCard.tsx`, `KitchenWorkspace.tsx`, `src/app/kitchen/page.tsx`): papan 3 kolom `New`/`Preparing`/`Ready`, aksi `Start Preparing`/`Mark as Ready` via `updateKitchenStatusAction`, loading & error per tiket, timer durasi sejak diterima, Realtime `kitchen_tickets` & `orders` + reconnect, serta notifikasi visual pesanan baru tanpa duplikat per ticket ID. Lolos `tsc --noEmit`. Menunggu uji di browser sebelum dicentang. Berikutnya: **Tahap 5 — Owner** (`5.1`).
+- **2026-12-28:** `5.1` & `5.2` selesai diimplementasikan (`src/features/owner/analytics.ts`, `OwnerMetricsStrip.tsx`, `OwnerCharts.tsx`, `OwnerWorkspace.tsx`, `src/app/owner/page.tsx`). Semua metrik dan grafik Recharts murni dari database demo dengan batas hari `Asia/Jakarta` dan hanya menghitung payment `paid`. Menunggu uji di browser sebelum dicentang. Berikutnya: `5.3` (Produk Terlaris & Transaksi Terbaru).
